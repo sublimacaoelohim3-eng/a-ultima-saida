@@ -514,7 +514,12 @@ function drawPlayer(){
  const moving=!!(down('KeyW')||down('KeyA')||down('KeyS')||down('KeyD')||down('ArrowUp')||down('ArrowDown')||down('ArrowLeft')||down('ArrowRight')||touch.ArrowUp||touch.ArrowDown||touch.ArrowLeft||touch.ArrowRight);
  const crouch=down('KeyC')||touch.C;
  const sprint=down('ShiftLeft')||down('ShiftRight')||touch.Shift;
- const swing=moving?Math.sin(animTime*(sprint?1.8:1.15))*.62:Math.sin(animTime*.35)*.04;
+ const walkPhase=animTime*(sprint?3.2:2.15);
+ const swing=moving?Math.sin(walkPhase)*.9:Math.sin(animTime*.35)*.025;
+ const stepLeft=moving?Math.sin(walkPhase):0;
+ const stepRight=moving?Math.sin(walkPhase+Math.PI):0;
+ const liftLeft=moving?Math.max(0,Math.cos(walkPhase))*2.5:0;
+ const liftRight=moving?Math.max(0,Math.cos(walkPhase+Math.PI))*2.5:0;
  ctx.save();ctx.translate(player.x,player.y);
  if(player.facing&&player.facing.x<-.15)ctx.scale(-1,1);
  if(crouch){
@@ -535,11 +540,16 @@ function drawPlayer(){
   ctx.fillStyle='#25251d';ctx.fillRect(-3,-15,2,2);ctx.fillRect(2,-15,2,2);
  }else{
   // Pose em pé.
-  limb(-4,3,swing,11,5,'#40553c');
-  limb(4,3,-swing,11,5,'#40553c');
-  ctx.fillStyle='#171d18';ctx.fillRect(-7,13,7,4);ctx.fillRect(1,13,7,4);
-  limb(-9,-5,-.18+swing*.8,10,4,'#bd895d');
-  limb(9,-5,.18-swing*.8,10,4,'#bd895d');
+  // Caminhada humana: joelhos alternados, pés levantando e braços em oposição às pernas.
+  limb(-4,3,stepLeft*.42,7,5,'#40553c');
+  limb(-4+Math.sin(stepLeft*.42)*3,9+liftLeft*.35,stepLeft*.72,7,5,'#40553c');
+  limb(4,3,stepRight*.42,7,5,'#40553c');
+  limb(4+Math.sin(stepRight*.42)*3,9+liftRight*.35,stepRight*.72,7,5,'#40553c');
+  ctx.fillStyle='#171d18';
+  ctx.fillRect(-8+stepLeft*3,15-liftLeft,8,3);
+  ctx.fillRect(1+stepRight*3,15-liftRight,8,3);
+  limb(-9,-5,-.18-swing*.72,10,4,'#bd895d');
+  limb(9,-5,.18+swing*.72,10,4,'#bd895d');
   ctx.fillStyle='#252d24';ctx.fillRect(-12,3,5,5);ctx.fillRect(7,3,5,5);
   ctx.fillStyle='#111a13';ctx.fillRect(-8,-9,16,19);
   ctx.fillStyle=skinData[selectedSkin].body;ctx.fillRect(-7,-8,14,17);
