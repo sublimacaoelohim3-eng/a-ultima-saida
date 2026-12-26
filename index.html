@@ -20,6 +20,12 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-acti
 .actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:end}.actions button{min-width:58px;height:40px}
 footer{color:#819187;font-size:11px;text-align:center;margin-top:10px}
 @media(max-width:650px){body{padding:7px}#mobile{display:flex}#stats{font-size:10px;gap:4px}.stat{padding:5px}}
+/* Controles sempre visíveis em aparelhos com tela sensível ao toque, inclusive em paisagem. */
+body.touch-device #mobile{display:flex!important;align-items:center;gap:7px;padding:8px 0;flex-wrap:wrap}
+body.touch-device #mobile .pad{flex:0 0 auto}
+body.touch-device #mobile .actions{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+body.touch-device #mobile .actions button{min-width:0;width:100%;min-height:42px;height:auto;padding:7px 4px;font-size:11px;border-radius:5px}
+body.touch-device #mobile .actions #vent{grid-column:span 2}
 </style></head><body><div id="wrap">
 <header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.8</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1000" height="650"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Você acordou em uma fábrica abandonada.</p><p>Explore a fábrica em pixel art. Pedras, pilhas, chave, marreta e fusível estão nas gavetas. Leia bilhetes e procure um esconderijo secreto. Use F para lançar pedras, L para ligar a lanterna, C+E para atravessar dutos. Ligue o gerador com o fusível e use a chave na saída, ou quebre a porta com a marreta.</p><p id="hint">WASD / SETAS: mover · SHIFT: correr · C: agachar · E: interagir · F: pedra · L: lanterna</p><button id="start">ENTRAR NA FÁBRICA</button></div></div></div>
@@ -27,6 +33,8 @@ footer{color:#819187;font-size:11px;text-align:center;margin-top:10px}
 <footer>v0.9.5 · Explore, leia pistas e desconfie dos armários repetidos. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
+// Detecta celulares/tablets mesmo quando a largura em CSS passa de 650px.
+if(('ontouchstart' in window)||navigator.maxTouchPoints>0){document.body.classList.add('touch-device');}
 const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false}),overlay=document.getElementById('overlay'),W=c.width,H=c.height;ctx.imageSmoothingEnabled=false;
 const keys={},touch={};let running=false,gameOver=false,won=false,animTime=0;
 let stage=1,exitCutscene=0,stageBanner=0,cutscenePhase=0,wakeFade=0,dragX=0;
