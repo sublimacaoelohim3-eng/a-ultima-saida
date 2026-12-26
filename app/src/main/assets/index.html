@@ -672,7 +672,7 @@ function draw(){
  // Neblina totalmente opaca fora da luz: objetos distantes não podem vazar
  // pela borda do gradiente. A luz tem 80 pixels visíveis na tela.
  ctx.setTransform(1,0,0,1,0,0);
- const lightRadius=105;
+ const lightRadius=200;
  const darkness=ctx.createRadialGradient(W/2,H/2,lightRadius*.68,W/2,H/2,lightRadius);
  darkness.addColorStop(0,'rgba(0,0,0,0)');
  darkness.addColorStop(.62,'rgba(0,0,0,.10)');
