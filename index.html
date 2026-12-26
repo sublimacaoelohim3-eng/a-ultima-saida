@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>A ÚLTIMA SAÍDA — 0.9.12</title>
+<title>A ÚLTIMA SAÍDA — 0.9.13</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
 #wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
@@ -42,10 +42,10 @@ body.touch-device .actions .round:active{transform:scale(.94);background:#9fbd87
 body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
-<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.12</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.13</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.12 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.13 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -633,15 +633,15 @@ function draw(){
  const cameraZoom=1.65;
  ctx.setTransform(cameraZoom,0,0,cameraZoom,W/2-player.x*cameraZoom,H/2-player.y*cameraZoom);
  scene();
- // Neblina escura cobre o cenário ampliado; somente 80 pixels ao redor do jogador
- // permanecem iluminados. O centro da luz acompanha o personagem na câmera.
+ // Neblina totalmente opaca fora da luz: objetos distantes não podem vazar
+ // pela borda do gradiente. A luz tem 80 pixels visíveis na tela.
  ctx.setTransform(1,0,0,1,0,0);
- const lightRadius=80*cameraZoom;
- const darkness=ctx.createRadialGradient(W/2,H/2,lightRadius*.48,W/2,H/2,lightRadius);
+ const lightRadius=80;
+ const darkness=ctx.createRadialGradient(W/2,H/2,lightRadius*.68,W/2,H/2,lightRadius);
  darkness.addColorStop(0,'rgba(0,0,0,0)');
  darkness.addColorStop(.62,'rgba(0,0,0,.10)');
- darkness.addColorStop(.84,'rgba(0,0,0,.62)');
- darkness.addColorStop(1,'rgba(0,0,0,.985)');
+ darkness.addColorStop(.88,'rgba(0,0,0,.88)');
+ darkness.addColorStop(1,'rgba(0,0,0,1)');
  ctx.fillStyle=darkness;
  ctx.fillRect(0,0,W,H);
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
