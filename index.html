@@ -400,7 +400,7 @@ function update(){
   if(watcher.state==='chase'&&watcher.target){let ax=watcher.target.x-watcher.x,ay=watcher.target.y-watcher.y,dd=Math.hypot(ax,ay)||1;move(watcher,ax/dd*(1.55+(stage-2)*.10),ay/dd*(1.55+(stage-2)*.10));}
   else {watcher.x+=watcher.dir*.65;if(watcher.x>920)watcher.dir=-1;if(watcher.x<680)watcher.dir=1;}
   if(!player.hidden&&(near(player,monster,18)&&monster.state==='chase'||near(player,watcher,18)&&watcher.state==='chase')){player.lives--;injuryFrames=420;player.x=checkpoint.x;player.y=checkpoint.y;monster.state='search';watcher.state='patrol';say('Uma criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
-  if(player.x>1274&&player.y>250&&player.y<400){
+  if(player.x>WORLD_W-28&&player.y>door.y-30&&player.y<door.y+door.h+30){
    if(stage<7){
     stage++;player.x=101.4;player.y=422.5;checkpoint={x:101.4,y:422.5};player.hidden=false;player.noise=0;
     monster.x=(370+((stage*83)%300))*1.3;monster.y=(90+((stage*57)%390))*1.3;monster.state='patrol';monster.target=null;monster.alert=0;
@@ -477,12 +477,12 @@ function update(){
    monster.face={x:ax/d,y:ay/d};move(monster,ax/d*sp,ay/d*sp);
   }
  }
- if(!player.hidden&&near(player,monster,17)&&monster.state==='chase'){player.lives--;injuryFrames=420;player.x=checkpoint.x;player.y=checkpoint.y;monster.x=910;monster.y=326;monster.state='guard';monster.target=null;monster.alert=0;monsterPath=[];monsterWaypoint=null;monster.face={x:1,y:-0.12};say('A criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
+ if(!player.hidden&&near(player,monster,17)&&monster.state==='chase'){player.lives--;injuryFrames=420;player.x=checkpoint.x;player.y=checkpoint.y;monster.x=1501.5;monster.y=537.9;monster.state='guard';monster.target=null;monster.alert=0;monsterPath=[];monsterWaypoint=null;monster.face={x:1,y:-0.12};say('A criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
  if(barricade.active&&monster.state==='chase'&&near(monster,barricade,34)){monster.state='investigate';monster.target={x:barricade.x,y:barricade.y};monster.alert=150;barricade.active=false;say('A criatura está destruindo sua barricada!');}
  // A fábrica imita vozes e cria eventos que mudam de uma partida para outra.
  mimicCooldown--;if(mimicCooldown<=0&&!player.hidden){say(Math.random()<.5?'...psiu... tem alguém aí?':'SOCORRO... por aqui...',150);if(audioCtx)eerieSound();mimicCooldown=650+Math.floor(Math.random()*700);}
  eventCooldown--;if(eventCooldown<=0){if(Math.random()<.55){apparition={x:player.x+(Math.random()<.5?-1:1)*150,y:player.y+(Math.random()<.5?-1:1)*90,timer:38};say('Você percebeu um movimento no canto do olho...',100);}else{say('Uma porta bate violentamente em algum lugar da fábrica.',110);if(audioCtx)machineSound();}eventCooldown=500+Math.floor(Math.random()*600);}
- if(door.open&&player.x>980&&stage===1){
+ if(door.open&&player.x>WORLD_W-28&&stage===1){
   // Ao atravessar a porta, entra diretamente no próximo estágio.
   stage=2;
   walls.splice(0,walls.length,
