@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>A ÚLTIMA SAÍDA — 0.9.9</title>
+<title>A ÚLTIMA SAÍDA — 0.9.10</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
 #wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
@@ -42,10 +42,10 @@ body.touch-device .actions .round:active{transform:scale(.94);background:#9fbd87
 body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
-<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.9</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.10</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.9 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.10 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -630,23 +630,24 @@ function draw(){
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  scene();
- // FOV de proximidade: círculo estável centrado no jogador, como em Among Us.
- // A câmera de visão acompanha o jogador; o mapa distante fica completamente oculto.
+ // FOV 0.9.10: máscara preta com abertura circular centrada EXATAMENTE no jogador.
+ // Desenha o cenário normalmente e cobre tudo fora do círculo; assim nenhum baú,
+ // gaveta ou armário pode aparecer fora do alcance de visão.
  const visionRadius=player.flashlightOn&&player.flashlightBattery>0?245:155;
- ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  ctx.save();
+ ctx.fillStyle='#000';
  ctx.beginPath();
- ctx.arc(player.x,player.y,visionRadius,0,Math.PI*2);
- ctx.clip();
- scene();
+ ctx.rect(0,0,W,H);
+ ctx.arc(player.x,player.y,visionRadius,0,Math.PI*2,true);
+ ctx.fill('evenodd');
  ctx.restore();
- // Escurecimento suave apenas na borda do círculo, sem recortes causados por paredes.
- const fog=ctx.createRadialGradient(player.x,player.y,visionRadius*.78,player.x,player.y,visionRadius+12);
+ // Borda suave discreta, sem alterar o tamanho da área visível.
+ const fog=ctx.createRadialGradient(player.x,player.y,visionRadius*.88,player.x,player.y,visionRadius+10);
  fog.addColorStop(0,'rgba(0,0,0,0)');
- fog.addColorStop(.78,'rgba(0,0,0,.04)');
- fog.addColorStop(1,'rgba(0,0,0,.92)');
+ fog.addColorStop(.8,'rgba(0,0,0,0)');
+ fog.addColorStop(1,'rgba(0,0,0,.88)');
  ctx.fillStyle=fog;
- ctx.beginPath();ctx.arc(player.x,player.y,visionRadius+12,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(player.x,player.y,visionRadius+10,0,Math.PI*2);ctx.fill();
  drawPlayer();
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
