@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>A ÚLTIMA SAÍDA — 0.9.16</title>
+<title>A ÚLTIMA SAÍDA — 0.9.17</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
 #wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
@@ -42,10 +42,10 @@ body.touch-device .actions .round:active{transform:scale(.94);background:#9fbd87
 body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
-<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.16</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.17</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.16 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.17 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -60,10 +60,19 @@ let selectedSkin=localStorage.getItem("ultimaSkin")||"Explorador",ownedSkins=JSO
 const skinData={Explorador:{cost:0,speed:1,noise:1,rocks:1,battery:15,head:"#c58d62",body:"#587a4d",gear:"🎒",description:"Equilibrado: começa com uma pedra e bateria extra."},Silencioso:{cost:120,speed:.88,noise:.45,rocks:2,battery:10,head:"#bd896c",body:"#263d38",gear:"🥷",description:"Anda mais devagar, mas faz muito menos barulho. Começa com duas pedras."},Corredor:{cost:160,speed:1.2,noise:1.35,rocks:1,battery:5,head:"#c58d62",body:"#8b3d35",gear:"👟",description:"Corre mais rápido, mas faz mais barulho."},Sucateiro:{cost:200,speed:.95,noise:.8,rocks:3,battery:25,head:"#b98259",body:"#8b7045",gear:"🧰",description:"Começa com três pedras e bateria reforçada."}};
 let watcher={x:850,y:520,dir:1,alert:0,target:null,state:'patrol'};
 let player={x:82,y:82,energy:100,lives:3,hidden:false,hasKey:false,hasTool:false,hasFuse:false,rocks:0,flashlightOn:false,flashlightBattery:100,noise:0,facing:{x:1,y:0}};
+const inventorySlots=Array.from({length:9},()=>({id:null,count:0}));let selectedSlot=0;
+const itemInfo={wood:['Madeira','🪵'],scrap:['Sucata','⚙️'],metal:['Metal','🔩'],rope:['Corda','🪢'],key:['Chave','🗝️'],code:['Bilhete de código','📄'],battery:['Pilha','🔋'],stone:['Pedra','🪨'],fuse:['Fusível','🔌'],hammer:['Marreta','🔨']};
+function addItem(id,count=1){let left=count;for(const slot of inventorySlots){if(slot.id===id&&slot.count<99){const n=Math.min(left,99-slot.count);slot.count+=n;left-=n;if(!left)return true}}for(const slot of inventorySlots){if(!slot.id){const n=Math.min(left,99);slot.id=id;slot.count=n;left-=n;if(!left)return true}}say('Inventário cheio! Abra I e organize os 9 espaços.');return false}
+function removeItem(id,count=1){let left=count;for(const slot of inventorySlots){if(slot.id===id){const n=Math.min(left,slot.count);slot.count-=n;left-=n;if(slot.count<=0){slot.id=null;slot.count=0}if(!left)return true}}return false}
+function countItem(id){return inventorySlots.reduce((n,s)=>n+(s.id===id?s.count:0),0)}
+function hasItems(cost){return Object.entries(cost).every(([id,n])=>countItem(id)>=n)}
+function craftHammer(){const cost={wood:2,scrap:2,metal:1,rope:1};if(player.hasTool){say('Você já fabricou a marreta.');return}if(!hasItems(cost)){say('Faltam materiais: 2 madeiras, 2 sucatas, 1 metal e 1 corda.');return}Object.entries(cost).forEach(([id,n])=>removeItem(id,n));player.hasTool=true;addItem('hammer');say('MARRETA FABRICADA! Agora você pode quebrar a barreira de madeira.')}
 const presetKits={Explorador:{battery:15,rocks:1,coins:4},Silencioso:{battery:5,rocks:2,coins:2},Sobrevivente:{battery:25,rocks:0,coins:3},Engenheiro:{battery:10,rocks:1,coins:5}};
 const lootChests=[{x:345,y:520,opened:false,kind:'militar'},{x:790,y:550,opened:false,kind:'suprimentos'},{x:555,y:85,opened:false,kind:'laboratorio'},{x:925,y:365,opened:false,kind:'secreto'}];
 let monster={x:910,y:326,state:'guard',target:null,alert:0,face:{x:1,y:-0.12}};
 let door={x:970,y:280,w:8,h:82,open:false,hits:0};
+const padlocks=[{code:'417',open:false},{code:'826',open:false},{code:'305',open:false}];let woodBarrierBroken=false;
+const craftBench={x:560,y:520,w:54,h:30};
 const walls=[
 {x:0,y:0,w:1000,h:22},{x:0,y:628,w:1000,h:22},{x:0,y:0,w:22,h:650},{x:978,y:0,w:22,h:280},{x:978,y:362,w:22,h:288},
 {x:170,y:22,w:18,h:160},{x:170,y:252,w:18,h:246},{x:350,y:22,w:18,h:145},{x:350,y:235,w:18,h:263},
@@ -81,15 +90,21 @@ const lockers=[
 {x:835,y:445,w:44,h:48,open:false},{x:455,y:520,w:44,h:48,open:false}
 ];
 const drawers=[
-{x:75,y:375,w:48,h:34,open:false,item:'battery'},
+{x:75,y:375,w:48,h:34,open:false,item:'wood'},
 {x:430,y:80,w:48,h:34,open:false,item:'key'},
-{x:690,y:430,w:48,h:34,open:false,item:'tool'},
+{x:690,y:430,w:48,h:34,open:false,item:'scrap'},
 {x:900,y:150,w:48,h:34,open:false,item:'battery'},
 {x:245,y:475,w:48,h:34,open:false,item:'stone'},
-{x:475,y:270,w:48,h:34,open:false,item:'stone'},
+{x:475,y:270,w:48,h:34,open:false,item:'rope'},
 {x:625,y:475,w:48,h:34,open:false,item:'fuse'},
-{x:800,y:85,w:48,h:34,open:false,item:'stone'},
-{x:120,y:540,w:48,h:34,open:false,item:'battery'}
+{x:800,y:85,w:48,h:34,open:false,item:'metal'},
+{x:120,y:540,w:48,h:34,open:false,item:'scrap'},
+{x:360,y:560,w:48,h:34,open:false,item:'wood'},
+{x:735,y:365,w:48,h:34,open:false,item:'code'},
+{x:560,y:520,w:48,h:34,open:false,item:'rope'},
+{x:840,y:260,w:48,h:34,open:false,item:'metal'},
+{x:190,y:90,w:48,h:34,open:false,item:'wood'},
+{x:520,y:90,w:48,h:34,open:false,item:'scrap'}
 ];
 const items=[];let checkpoint={x:82,y:82},msg='A criatura está guardando a saída. Encontre-a para localizar a porta.',msgTimer=240;
 let aiFrame=0,monsterPath=[],monsterWaypoint=null,decoy=null;
@@ -97,15 +112,16 @@ const vents=[{x:300,y:565,label:'Duto A',to:1},{x:700,y:80,label:'Duto B',to:0}]
 const generator={x:730,y:175,w:38,h:34,on:false};
 let apparition=null,apparitionCooldown=520;
 let hiddenLocker=null,lockerVisitCount=0,lockerWarningCooldown=0;
-const notes=[{x:505,y:560,text:'RELATÓRIO 07: A criatura reage ao som. Não corra perto dela.'},{x:650,y:205,text:'ANOTAÇÃO: ela fica imóvel quando percebe que está sendo observada.'},{x:285,y:205,text:'DIÁRIO: ouvi alguém bater por dentro dos armários.'}];
+const notes=[{x:505,y:560,text:'RELATÓRIO 07: A criatura reage ao som. Não corra perto dela.'},{x:650,y:205,text:'ANOTAÇÃO: ela fica imóvel quando percebe que está sendo observada.'},{x:285,y:205,text:'DIÁRIO: ouvi alguém bater por dentro dos armários.'},{x:735,y:365,text:'CÓDIGO DO CADEADO 1: 417'},{x:360,y:560,text:'CÓDIGO DO CADEADO 2: 826'},{x:840,y:260,text:'CÓDIGO DO CADEADO 3: 305'}];
 const secretCache={x:505,y:585,found:false};
 const hidingTables=[{x:455,y:245,w:48,h:34,used:0},{x:635,y:345,w:48,h:34,used:0},{x:850,y:470,w:48,h:34,used:0}];
 const cameraStations=[{x:90,y:80,name:'PORTARIA'},{x:505,y:560,name:'CORREDOR CENTRAL'},{x:850,y:540,name:'ALA DE PRODUÇÃO'}];
 let barricade={x:510,y:590,w:58,h:12,active:false};
 // Amplia o mapa e reposiciona os objetos proporcionalmente para abrir mais espaço de exploração.
-const WORLD_SCALE=1.3;
+const WORLD_SCALE=1.65;
+const WORLD_W=1000*WORLD_SCALE,WORLD_H=650*WORLD_SCALE;
 function scaleWorldObject(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(scaleWorldObject);return}for(const [k,v] of Object.entries(o)){if((k==='x'||k==='y'||k==='w'||k==='h')&&typeof v==='number')o[k]=v*WORLD_SCALE;else if(k!=='face'&&k!=='facing'&&v&&typeof v==='object')scaleWorldObject(v)}}
-[ walls,lockers,drawers,items,vents,notes,hidingTables,cameraStations,lootChests,player,monster,watcher,door,checkpoint,generator,secretCache,barricade ].forEach(scaleWorldObject);
+[ walls,lockers,drawers,items,vents,notes,hidingTables,cameraStations,lootChests,player,monster,watcher,door,checkpoint,generator,secretCache,barricade,craftBench ].forEach(scaleWorldObject);
 function say(t,n=180){msg=t;msgTimer=n}
 function saveWallet(){localStorage.setItem('ultimaCoins',String(coins));localStorage.setItem('ultimaOwnedSkins',JSON.stringify(ownedSkins));localStorage.setItem('ultimaSkin',selectedSkin)}
 function showLobby(){running=false;layoutEdit=false;overlay.style.display='flex';document.getElementById('panel').innerHTML='<h2>A ÚLTIMA SAÍDA</h2><p>Escolha como deseja entrar na fábrica.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note">MOEDAS: '+coins+' 🪙</p>';document.getElementById('start').onclick=startGame;document.getElementById('settings').onclick=showSettings;document.getElementById('skins').onclick=showSkins}
@@ -114,9 +130,9 @@ function setControlSize(n){controlSize=Math.max(38,Math.min(78,n));localStorage.
 function showSkins(){const names=Object.keys(skinData);let html='<h2>SKIN DO JOGADOR</h2><p class="menu-note">MOEDAS: '+coins+' 🪙</p>';for(const name of names){const d=skinData[name],owned=ownedSkins.includes(name);html+='<section class="skin-card"><div class="skin-preview" style="--skin-head:'+d.head+';--skin-body:'+d.body+'"><span class="head"></span><span class="body"></span><span class="legs"></span><span class="gear">'+d.gear+'</span></div><div class="skin-info"><b>'+name+'</b><p>'+d.description+'</p><p>'+(owned?(selectedSkin===name?'EQUIPADA':'DESBLOQUEADA'):'PREÇO: '+d.cost+' moedas')+'</p><button class="sub-btn" data-skin="'+name+'">'+(owned?(selectedSkin===name?'EQUIPADA':'EQUIPAR'):'COMPRAR')+'</button></div></section>'}html+='<button id="back" class="menu-btn">VOLTAR AO LOBBY</button>';document.getElementById('panel').innerHTML=html;document.querySelectorAll('[data-skin]').forEach(btn=>btn.onclick=()=>{const name=btn.dataset.skin,d=skinData[name];if(ownedSkins.includes(name)){selectedSkin=name;saveWallet();showSkins();return}if(coins<d.cost){alert('Moedas insuficientes! Encontre mais moedas nos baús.');return}coins-=d.cost;ownedSkins.push(name);selectedSkin=name;saveWallet();showSkins()});document.getElementById('back').onclick=showLobby}
 function applySavedLayout(){document.querySelectorAll('#mobile .round,#joystick').forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform=''});try{const data=JSON.parse(localStorage.getItem('ultimaLayout')||'{}');for(const [id,pos] of Object.entries(data)){const el=document.getElementById(id);if(el){el.style.position='absolute';el.style.left=pos.x+'%';el.style.top=pos.y+'%';el.style.right='auto';el.style.bottom='auto'}}}catch(e){}}
 function beginLayoutEdit(){overlay.style.display='none';layoutEdit=true;document.getElementById('mobile').style.display='block';document.querySelectorAll('#mobile .round,#joystick').forEach(el=>{el.style.pointerEvents='auto';el.onpointerdown=e=>{if(!layoutEdit)return;e.preventDefault();el.setPointerCapture(e.pointerId);const move=ev=>{const r=document.getElementById('mobile').getBoundingClientRect();el.style.position='absolute';el.style.left=Math.max(0,Math.min(90,(ev.clientX-r.left)/r.width*100))+'%';el.style.top=Math.max(0,Math.min(90,(ev.clientY-r.top)/r.height*100))+'%';el.style.right='auto';el.style.bottom='auto'};move(e);el.onpointermove=ev=>{if(layoutEdit)move(ev)};el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null}}});const save=document.createElement('button');save.id='save-layout';save.textContent='SALVAR POSIÇÕES';save.style.cssText='position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10;padding:12px;pointer-events:auto';document.getElementById('mobile').appendChild(save);save.onclick=()=>{const data={};document.querySelectorAll('#mobile .round,#joystick').forEach(el=>{if(el.style.left&&el.style.top)data[el.id]={x:parseFloat(el.style.left),y:parseFloat(el.style.top)}});localStorage.setItem('ultimaLayout',JSON.stringify(data));save.remove();layoutEdit=false;document.getElementById('mobile').style.display='';showSettings()}}
-function startGame(){overlay.style.display='none';running=true;gameOver=false;won=false;stage=1;player.x=106.6;player.y=106.6;player.lives=3;player.energy=100;player.hidden=false;player.hasKey=false;player.hasTool=false;player.hasFuse=false;player.rocks=skinData[selectedSkin].rocks;player.flashlightBattery=Math.min(100,skinData[selectedSkin].battery+65);player.noise=0;neutralizerCharges=0;neutralizerCooldown=0;monsterStun=0;watcherStun=0;monster.x=1183;monster.y=423.8;monster.state='guard';watcher.x=1105;watcher.y=676;generator.on=false;door.open=false;drawers.forEach(d=>d.open=false);lootChests.forEach(ch=>ch.opened=false);startAmbience()}
+function startGame(){overlay.style.display='none';running=true;gameOver=false;won=false;stage=1;player.x=135.3;player.y=135.3;player.lives=3;player.energy=100;player.hidden=false;player.hasKey=false;player.hasTool=false;player.hasFuse=false;player.rocks=skinData[selectedSkin].rocks;player.flashlightBattery=Math.min(100,skinData[selectedSkin].battery+65);player.noise=0;neutralizerCharges=0;neutralizerCooldown=0;monsterStun=0;watcherStun=0;monster.x=1501.5;monster.y=537.9;monster.state='guard';watcher.x=1402.5;watcher.y=858;generator.on=false;door.open=false;door.hits=0;woodBarrierBroken=false;padlocks.forEach(l=>l.open=false);inventorySlots.forEach(v=>{v.id=null;v.count=0});selectedSlot=0;drawers.forEach(d=>d.open=false);lootChests.forEach(ch=>ch.opened=false);startAmbience()}
 // Os controles móveis podem ser personalizados e permanecem salvos no aparelho.
-function toggleInventory(){inventoryOpen=!inventoryOpen;cameraMode=false;say(inventoryOpen?'Inventário aberto.':'Inventário fechado.',70)}
+function toggleInventory(){inventoryOpen=!inventoryOpen;cameraMode=false;say(inventoryOpen?'Inventário aberto — 9 espaços.':'Inventário fechado.',70)}
 function toggleCameras(){if(!running)return;cameraMode=!cameraMode;inventoryOpen=false;say(cameraMode?'Monitoramento de segurança ativado.':'Monitoramento encerrado.',70)}
 function applyPreset(name){if(!ownedPresets.includes(name)){say('Preset indisponível.');return}currentPreset=name;say('Preset '+name+' selecionado.',150)}
 function cyclePreset(){const i=ownedPresets.indexOf(currentPreset);applyPreset(ownedPresets[(i+1)%ownedPresets.length])}
@@ -169,6 +185,7 @@ function interact(){
   if(!down('KeyC')&&!touch.C){say('O duto é estreito. Agache com C e pressione E para entrar.');return}
   player.x=target.x;player.y=target.y;player.noise=0;say('Você atravessou o duto de ventilação.');return;
  }
+ if(near(player,{x:craftBench.x+craftBench.w/2,y:craftBench.y+craftBench.h/2},58)){craftHammer();return}
  if(near(player,{x:generator.x+generator.w/2,y:generator.y+generator.h/2},55)){
   if(!generator.on){
    if(player.hasFuse){generator.on=true;say('Gerador ligado! A energia da fábrica voltou.');if(audioCtx)machineSound();}
@@ -184,23 +201,35 @@ function interact(){
  for(const d of drawers)if(near(player,{x:d.x+d.w/2,y:d.y+d.h/2},48)){
   if(!d.open){
    d.open=true;player.noise=18;
-   const names={key:'uma chave',tool:'uma marreta',battery:'pilhas para a lanterna',stone:'uma pedra para distrair a criatura',fuse:'um fusível'};
-   say('Gaveta aberta. Você encontrou '+(names[d.item]||'um objeto')+'.');
-   if(d.item==='key')player.hasKey=true;
-   if(d.item==='tool')player.hasTool=true;
-   if(d.item==='battery'){player.flashlightBattery=Math.min(100,player.flashlightBattery+40);player.energy=Math.min(100,player.energy+20);}
-   if(d.item==='stone')player.rocks+=2;
-   if(d.item==='fuse')player.hasFuse=true;
+   const names={key:'uma chave',wood:'madeira',scrap:'sucata',metal:'metal',rope:'corda',code:'um bilhete com código',battery:'uma pilha',stone:'pedras',fuse:'um fusível'};
+   if(d.item==='battery'){player.flashlightBattery=Math.min(100,player.flashlightBattery+40);addItem('battery');}
+   else if(d.item==='stone'){player.rocks+=2;addItem('stone',2);}
+   else {addItem(d.item);if(d.item==='key')player.hasKey=true;if(d.item==='fuse')player.hasFuse=true;}
+   say('Gaveta aberta: '+(names[d.item]||'objeto')+'.');
   }
   else say('A gaveta está vazia.');return;
  }
  for(const cam of cameraStations)if(near(player,cam,48)){toggleCameras();return}
- if(near(player,{x:door.x,y:door.y+door.h/2},55)){
-  if(player.hasTool&&!barricadeUsed){barricade.active=true;barricadeUsed=true;say('Você preparou uma barricada improvisada. Ela pode atrasar a criatura.');return}
-  if(player.hasKey&&generator.on){door.open=true;say('Gerador ligado e chave usada! A passagem está aberta. Atravesse o vão à direita!');}
-  else if(player.hasKey&&!generator.on)say('A fechadura eletrônica está sem energia. Encontre o fusível e ligue o gerador.');
-  else if(player.hasTool){door.hits++;player.noise=100;monster.state='investigate';monster.target={x:player.x,y:player.y};monster.alert=190;say('PANCADA! A marreta ecoa pela fábrica! ('+door.hits+'/3)');if(audioCtx)hammerSound();if(door.hits>=3){door.open=true;say('A porta cedeu! CORRA! Atravesse a passagem!');}}
-  else say('PORTA TRANCADA: encontre chave + fusível para ligar o gerador, ou use a marreta com 3 pancadas.');
+ if(near(player,{x:door.x,y:door.y+door.h/2},72)){
+  const next=padlocks.findIndex(l=>!l.open);
+  if(next>=0){
+   if(next===0&&!player.hasKey){say('CADEADO 1: falta a chave de latão. Procure nas gavetas.');return}
+   const answer=prompt('CADEADO '+(next+1)+' — Digite o código de 3 números encontrado nas anotações:');
+   if(answer===null)return;
+   if(answer.trim()===padlocks[next].code){padlocks[next].open=true;say('Cadeado '+(next+1)+' aberto!');}
+   else{player.noise=65;monster.state='investigate';monster.target={x:player.x,y:player.y};monster.alert=160;say('Código incorreto! O clique da fechadura fez barulho.');}
+   return;
+  }
+  if(!woodBarrierBroken){
+   if(!player.hasTool){say('Os três cadeados abriram, mas há uma barreira de madeira. Fabrique uma marreta na bancada.');return}
+   door.hits++;player.noise=100;monster.state='investigate';monster.target={x:player.x,y:player.y};monster.alert=190;
+   if(audioCtx)hammerSound();
+   if(door.hits>=3){woodBarrierBroken=true;barricade.active=false;say('A barreira de madeira foi quebrada! Falta liberar a fechadura elétrica.');}
+   else say('Você golpeou a barreira de madeira ('+door.hits+'/3). Mais força!');return;
+  }
+  if(!player.hasKey){say('A fechadura final precisa da chave de saída.');return}
+  if(!generator.on){say('A fechadura elétrica está sem energia. Encontre o fusível e ligue o gerador.');return}
+  door.open=true;say('TODOS OS BLOQUEIOS LIBERADOS! A saída está aberta. CORRA!');
  }
 }
 function clearControls(){
@@ -216,7 +245,7 @@ function down(code){return heldCodes.has(code)}
 document.addEventListener('keydown',e=>{
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  heldCodes.add(e.code);
- if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyF'&&!e.repeat)throwStone();if(e.code==='KeyI'&&!e.repeat)toggleInventory();if(e.code==='KeyV'&&!e.repeat)toggleCameras();if(e.code==='KeyQ'&&!e.repeat)useNeutralizer();if(e.code==='KeyP'&&!e.repeat)cyclePreset();if(e.code==='KeyL'&&!e.repeat){player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.');}
+ if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyF'&&!e.repeat)throwStone();if(e.code==='KeyI'&&!e.repeat)toggleInventory();if(/^Digit[1-9]$/.test(e.code)&&!e.repeat){selectedSlot=Number(e.code.slice(5))-1;say('Slot '+(selectedSlot+1)+' selecionado.',45)}if(e.code==='KeyV'&&!e.repeat)toggleCameras();if(e.code==='KeyQ'&&!e.repeat)useNeutralizer();if(e.code==='KeyP'&&!e.repeat)cyclePreset();if(e.code==='KeyL'&&!e.repeat){player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.');}
 });
 document.addEventListener('keyup',e=>heldCodes.delete(e.code));
 window.addEventListener('blur',clearControls);window.addEventListener('pagehide',clearControls);
@@ -309,11 +338,11 @@ document.getElementById('interact').onclick=interact;document.getElementById('ve
 setControlSize(controlSize);applySavedLayout();
 function gridBlocked(gx,gy){
  const cell=20,x=gx*cell+cell/2,y=gy*cell+cell/2;
- if(x<30||x>W-30||y<30||y>H-30)return true;
+ if(x<30||x>WORLD_W-30||y<30||y>WORLD_H-30)return true;
  return walls.some(w=>hit(x,y,7,w))||(!door.open&&hit(x,y,7,door));
 }
 function findMonsterPath(tx,ty){
- const cell=20,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell);
+ const cell=20,cols=Math.ceil(WORLD_W/cell),rows=Math.ceil(WORLD_H/cell);
  const toCell=(x,y)=>({x:Math.max(0,Math.min(cols-1,Math.floor(x/cell))),y:Math.max(0,Math.min(rows-1,Math.floor(y/cell)))});
  let start=toCell(monster.x,monster.y),goal=toCell(tx,ty);
  const nearestFree=(origin)=>{
@@ -562,14 +591,14 @@ function drawWatcher(){
 }
 function draw(){
  function scene(){
-  ctx.fillStyle=stage===2?'#17131c':'#111a14';ctx.fillRect(0,0,W,H);
-  for(let y=22;y<H-22;y+=32)for(let x=22;x<W-22;x+=32){
+  ctx.fillStyle=stage===2?'#17131c':'#111a14';ctx.fillRect(0,0,WORLD_W,WORLD_H);
+  for(let y=22;y<WORLD_H-22;y+=32)for(let x=22;x<WORLD_W-22;x+=32){
    ctx.fillStyle=stage===2?(((x/32+y/32)%2<1)?'#29202b':'#211b26'):(((x/32+y/32)%2<1)?'#1b281f':'#202c23');ctx.fillRect(x,y,31,31);
    ctx.strokeStyle='#29372d';ctx.strokeRect(x,y,31,31);
   }
   walls.forEach(b=>{ctx.fillStyle='#647064';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#344137';ctx.fillRect(b.x+3,b.y+3,Math.max(0,b.w-6),Math.max(0,b.h-6))});
   // Detalhes de cenário em pixels: sujeira, riscos no concreto e parafusos.
-  for(let gy=42;gy<610;gy+=64)for(let gx=42;gx<960;gx+=72){
+  for(let gy=42;gy<WORLD_H-40;gy+=64)for(let gx=42;gx<WORLD_W-40;gx+=72){
    const seed=((gx*17+gy*31)%11);
    ctx.fillStyle=seed<4?'rgba(94,105,83,.22)':'rgba(8,13,10,.22)';
    ctx.fillRect(gx+seed,gy+(seed*3%13),2+(seed%3),2);
@@ -600,7 +629,10 @@ function draw(){
   if(stage===1)lockers.forEach(l=>{ctx.fillStyle='#68765f';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle='#253329';ctx.fillRect(l.x+5,l.y+5,l.w-10,l.h-10);ctx.fillStyle='#b9c68d';ctx.fillRect(l.x+l.w-9,l.y+20,3,5);ctx.fillStyle='#9ba78c';ctx.fillRect(l.x+8,l.y+8,2,2);ctx.fillRect(l.x+l.w-13,l.y+8,2,2);if(l.open){ctx.fillStyle='#8b9b7a';ctx.fillRect(l.x-10,l.y+5,10,l.h-10)}if(l.suspicion>=2){ctx.fillStyle='#bd6559';ctx.fillRect(l.x+13,l.y+17,3,2);ctx.fillRect(l.x+25,l.y+17,3,2)}});
   // Baús e gavetas permanecem interativos, mas não são desenhados: o jogador precisa procurá-los no escuro.
   // Gavetas ocultas visualmente; continuam podendo ser encontradas e abertas por proximidade.
-  if(stage===1){ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);
+  if(stage===1){ctx.fillStyle='#4d5b4d';ctx.fillRect(craftBench.x,craftBench.y,craftBench.w,craftBench.h);ctx.fillStyle='#a68a5a';ctx.fillRect(craftBench.x+4,craftBench.y+5,craftBench.w-8,5);ctx.fillStyle='#202820';ctx.fillRect(craftBench.x+12,craftBench.y+14,12,10);ctx.fillStyle='#b8d99a';ctx.font='9px monospace';ctx.fillText('BANCADA',craftBench.x-2,craftBench.y-5);
+  ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);
+  if(!woodBarrierBroken){ctx.fillStyle='#9a7043';for(let k=0;k<3;k++){ctx.fillRect(door.x-17+k*12,door.y-5,8,door.h+10);ctx.fillStyle='#d0a66c';ctx.fillRect(door.x-17+k*12,door.y+8,8,3);ctx.fillStyle='#9a7043'} }
+  padlocks.forEach((l,i)=>{ctx.fillStyle=l.open?'#527451':'#c4a34d';ctx.fillRect(door.x-25+i*13,door.y+14,9,12);ctx.strokeStyle='#d8d0a3';ctx.strokeRect(door.x-23+i*13,door.y+7,5,8)});
   ctx.fillStyle='#17251a';ctx.fillRect(door.x-10,door.y-23,44,18);
   ctx.fillStyle=door.open?'#9be39a':'#b8d68a';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',door.x-7,door.y-10);
   ctx.fillStyle='#d2b36d';ctx.fillRect(door.x+4,door.y+38,4,5);}
@@ -640,7 +672,7 @@ function draw(){
  // Neblina totalmente opaca fora da luz: objetos distantes não podem vazar
  // pela borda do gradiente. A luz tem 80 pixels visíveis na tela.
  ctx.setTransform(1,0,0,1,0,0);
- const lightRadius=80;
+ const lightRadius=105;
  const darkness=ctx.createRadialGradient(W/2,H/2,lightRadius*.68,W/2,H/2,lightRadius);
  darkness.addColorStop(0,'rgba(0,0,0,0)');
  darkness.addColorStop(.62,'rgba(0,0,0,.10)');
@@ -648,6 +680,11 @@ function draw(){
  darkness.addColorStop(1,'rgba(0,0,0,1)');
  ctx.fillStyle=darkness;
  ctx.fillRect(0,0,W,H);
+ // Minimapa apagado: mostra apenas a planta e a posição do jogador, nunca inimigos ou itens.
+ ctx.save();ctx.globalAlpha=.48;ctx.fillStyle='#09110c';ctx.fillRect(W-190,18,172,118);ctx.strokeStyle='#80927e';ctx.strokeRect(W-190,18,172,118);
+ const mx=W-182,my=26,mw=156,mh=100;ctx.strokeStyle='#788a76';ctx.lineWidth=1;
+ walls.forEach(w=>ctx.strokeRect(mx+w.x/WORLD_W*mw,my+w.y/WORLD_H*mh,Math.max(1,w.w/WORLD_W*mw),Math.max(1,w.h/WORLD_H*mh)));
+ ctx.fillStyle='#d9e9a8';ctx.beginPath();ctx.arc(mx+player.x/WORLD_W*mw,my+player.y/WORLD_H*mh,3,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
  ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';
@@ -698,7 +735,9 @@ function draw(){
  }
 
  if(stage>=2){const sectorNames=['','','ALA DE PRODUÇÃO','LABORATÓRIO','SUBSOLO','SEGURANÇA','EXPERIMENTOS','ORIGEM DA CRIATURA'];ctx.fillStyle='rgba(10,5,14,.65)';ctx.fillRect(0,0,W,22);ctx.fillStyle='#d6a8d9';ctx.font='bold 12px monospace';ctx.fillText('SETOR '+stage+' — '+sectorNames[stage]+' · ENCONTRE A SAÍDA',28,15);ctx.fillStyle='#8d9b82';ctx.fillRect(975,270,7,110);ctx.fillStyle='#c8d6a0';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',925,260);}
- if(inventoryOpen){ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(250,145,500,360);ctx.strokeStyle='#a8c48f';ctx.lineWidth=3;ctx.strokeRect(250,145,500,360);ctx.fillStyle='#d9e8ce';ctx.font='bold 23px monospace';ctx.fillText('INVENTÁRIO',285,185);ctx.font='15px monospace';const inv=['Chave: '+(player.hasKey?'SIM':'NÃO'),'Marreta: '+(player.hasTool?'SIM':'NÃO'),'Fusível: '+(player.hasFuse?'SIM':'NÃO'),'Pedras: '+player.rocks,'Pulso neutralizador: '+neutralizerCharges,'Moedas: '+coins,'Bateria: '+Math.ceil(player.flashlightBattery)+'%','Preset equipado: '+currentPreset,'Presets encontrados: '+ownedPresets.join(', ')];inv.forEach((v,i)=>ctx.fillText(v,290,225+i*34));ctx.font='12px monospace';ctx.fillText('I fecha | P ou 🧰 troca o preset',285,480)}
+ if(inventoryOpen){ctx.fillStyle='rgba(5,9,7,.96)';ctx.fillRect(270,150,760,545);ctx.strokeStyle='#a8c48f';ctx.lineWidth=4;ctx.strokeRect(270,150,760,545);ctx.fillStyle='#d9e8ce';ctx.font='bold 25px monospace';ctx.fillText('MOCHILA — 9 ESPAÇOS',305,190);ctx.font='12px monospace';ctx.fillStyle='#9db49b';ctx.fillText('Selecione com as teclas 1 a 9 · I fecha',305,215);
+  for(let i=0;i<9;i++){const x=310+(i%3)*132,y=240+Math.floor(i/3)*112,sl=inventorySlots[i];ctx.fillStyle=i===selectedSlot?'#52694e':'#1a261e';ctx.fillRect(x,y,112,94);ctx.strokeStyle=i===selectedSlot?'#e0edb4':'#607461';ctx.lineWidth=i===selectedSlot?3:2;ctx.strokeRect(x,y,112,94);ctx.fillStyle='#d8e7d3';ctx.font='12px monospace';ctx.fillText(String(i+1),x+7,y+16);if(sl.id){const info=itemInfo[sl.id]||[sl.id,'?'];ctx.font='27px sans-serif';ctx.fillText(info[1],x+40,y+52);ctx.font='11px monospace';ctx.fillText(info[0],x+8,y+72);ctx.font='bold 13px monospace';ctx.fillText('x'+sl.count,x+78,y+88)}else{ctx.font='11px monospace';ctx.fillStyle='#718174';ctx.fillText('VAZIO',x+35,y+52)}}
+  ctx.fillStyle='#cbdcc7';ctx.font='13px monospace';ctx.fillText('Equipamento: '+(player.hasTool?'Marreta fabricada':'Sem marreta')+' · Chave: '+(player.hasKey?'SIM':'NÃO')+' · Fusível: '+(player.hasFuse?'SIM':'NÃO'),305,602);ctx.fillText('Pedras: '+player.rocks+' · Pulsos: '+neutralizerCharges+' · Pilha: '+Math.ceil(player.flashlightBattery)+'%',305,628);ctx.fillText('Bancada: 2 madeira + 2 sucata + 1 metal + 1 corda = MARRETA',305,658);ctx.fillText('P ou 🧰 troca o preset · Moedas: '+coins,305,680)}
  if(cameraMode){ctx.fillStyle='rgba(0,0,0,.91)';ctx.fillRect(150,90,700,470);ctx.strokeStyle='#9dbb8b';ctx.lineWidth=3;ctx.strokeRect(150,90,700,470);ctx.fillStyle='#d6e7d1';ctx.font='bold 21px monospace';ctx.fillText('CENTRAL DE MONITORAMENTO — AO VIVO',185,130);ctx.font='14px monospace';ctx.fillText('CAM 01 PORTARIA: '+(Math.hypot(monster.x-90,monster.y-80)<250?'MOVIMENTO DETECTADO':'SEM MOVIMENTO'),185,180);ctx.fillText('CAM 02 CORREDOR: '+(Math.hypot(monster.x-505,monster.y-560)<250?'PRESENÇA HOSTIL':'SEM MOVIMENTO'),185,215);ctx.fillText('CAM 03 PRODUÇÃO: '+(stage===2&&watcher.state==='chase'?'ALERTA — MOVIMENTO':'SINAL INSTÁVEL'),185,250);ctx.fillText('RASTREAMENTO: '+(monster.state==='chase'?'CRIATURA EM PERSEGUIÇÃO':monster.state==='investigate'?'INVESTIGANDO RUÍDO':'PATRULHA'),185,300);ctx.fillText('AVISO: algumas câmeras mostram imagens atrasadas.',185,365);ctx.fillText('Pressione V ou toque na câmera para fechar',185,500)}
  if(injuryFrames>0){ctx.fillStyle='rgba(130,12,12,'+(Math.min(.22,injuryFrames/1900))+')';ctx.fillRect(0,0,W,H)}
  if(stageBanner>0){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(280,265,440,72);ctx.fillStyle='#f0d8ee';ctx.font='bold 23px monospace';ctx.fillText('A FÁBRICA NÃO TERMINA AQUI',315,308);}
