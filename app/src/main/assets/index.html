@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>A ÚLTIMA SAÍDA — 0.9.5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
+#wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+h1{font-size:clamp(18px,3vw,27px);letter-spacing:3px;color:#b8d99a;margin:0;text-shadow:2px 2px #253528}
+#stats{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}.stat{background:#121a15;border:1px solid #435345;padding:7px}
+#gamebox{position:relative;border:3px solid #536459;box-shadow:0 0 0 4px #17211b,0 12px 40px #000;overflow:hidden;background:#050706}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+#overlay{position:absolute;inset:0;background:#030605eF;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px}
+#panel{max-width:540px;background:#101914;border:2px solid #61725f;padding:20px;box-shadow:6px 6px #050706}
+#panel h2{color:#b8d99a;letter-spacing:2px}button{font:bold 13px monospace;color:#101610;background:#b8d99a;border:0;padding:11px 14px;cursor:pointer;margin:4px}
+#hint{color:#b5c4b7;font-size:12px;line-height:1.6}
+#mobile{display:none;justify-content:space-between;align-items:end;gap:10px;padding:12px 2px;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,40px);gap:4px}.pad button,.actions button{padding:4px;margin:0;background:#24352c;color:#e8f4e8;border:1px solid #58705d;touch-action:none}
+.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+.actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:end}.actions button{min-width:58px;height:40px}
+footer{color:#819187;font-size:11px;text-align:center;margin-top:10px}
+@media(max-width:650px){body{padding:7px}#mobile{display:flex}#stats{font-size:10px;gap:4px}.stat{padding:5px}}
+</style></head><body><div id="wrap">
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.8</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<div id="gamebox"><canvas id="game" width="1000" height="650"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Você acordou em uma fábrica abandonada.</p><p>Explore a fábrica em pixel art. Pedras, pilhas, chave, marreta e fusível estão nas gavetas. Leia bilhetes e procure um esconderijo secreto. Use F para lançar pedras, L para ligar a lanterna, C+E para atravessar dutos. Ligue o gerador com o fusível e use a chave na saída, ou quebre a porta com a marreta.</p><p id="hint">WASD / SETAS: mover · SHIFT: correr · C: agachar · E: interagir · F: pedra · L: lanterna</p><button id="start">ENTRAR NA FÁBRICA</button></div></div></div>
+<div id="mobile"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div class="actions"><button data-hold="Shift">CORRER</button><button data-hold="C">AGACHAR (C)</button><button id="interact">USAR / E</button><button id="throw">PEDRA / F</button><button id="flashlight">LANTERNA / L</button></div></div>
+<footer>v0.9.5 · Explore, leia pistas e desconfie dos armários repetidos. Algo aprende seus hábitos.</footer></div>
+<script>
+(()=> {
+const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false}),overlay=document.getElementById('overlay'),W=c.width,H=c.height;ctx.imageSmoothingEnabled=false;
+const keys={},touch={};let running=false,gameOver=false,won=false,animTime=0;
+let stage=1,exitCutscene=0,stageBanner=0,cutscenePhase=0,wakeFade=0,dragX=0;
+let watcher={x:850,y:520,dir:1,alert:0,target:null,state:'patrol'};
+let player={x:82,y:82,energy:100,lives:3,hidden:false,hasKey:false,hasTool:false,hasFuse:false,rocks:0,flashlightOn:false,flashlightBattery:100,noise:0,facing:{x:1,y:0}};
+let monster={x:910,y:326,state:'guard',target:null,alert:0,face:{x:1,y:-0.12}};
+let door={x:970,y:280,w:8,h:82,open:false,hits:0};
+const walls=[
+{x:0,y:0,w:1000,h:22},{x:0,y:628,w:1000,h:22},{x:0,y:0,w:22,h:650},{x:978,y:0,w:22,h:280},{x:978,y:362,w:22,h:288},
+{x:170,y:22,w:18,h:160},{x:170,y:252,w:18,h:246},{x:350,y:22,w:18,h:145},{x:350,y:235,w:18,h:263},
+{x:540,y:22,w:18,h:170},{x:540,y:265,w:18,h:233},{x:188,y:170,w:100,h:18},{x:420,y:170,w:120,h:18},
+{x:188,y:330,w:160,h:18},{x:368,y:330,w:172,h:18},
+{x:760,y:22,w:18,h:190},{x:760,y:330,w:18,h:298},
+{x:820,y:22,w:18,h:115},{x:820,y:220,w:18,h:190},
+{x:838,y:220,w:110,h:18},{x:838,y:410,w:110,h:18},
+{x:860,y:500,w:18,h:128},{x:878,y:500,w:100,h:18}];
+const lockers=[
+{x:260,y:92,w:43,h:48,open:false},{x:580,y:365,w:45,h:48,open:false},
+{x:865,y:80,w:45,h:52,open:false},{x:890,y:525,w:45,h:52,open:false},
+{x:75,y:265,w:42,h:48,open:false},{x:285,y:535,w:44,h:48,open:false},
+{x:610,y:82,w:44,h:48,open:false},{x:700,y:520,w:44,h:48,open:false},
+{x:835,y:445,w:44,h:48,open:false},{x:455,y:520,w:44,h:48,open:false}
+];
+const drawers=[
+{x:75,y:375,w:48,h:34,open:false,item:'battery'},
+{x:430,y:80,w:48,h:34,open:false,item:'key'},
+{x:690,y:430,w:48,h:34,open:false,item:'tool'},
+{x:900,y:150,w:48,h:34,open:false,item:'battery'},
+{x:245,y:475,w:48,h:34,open:false,item:'stone'},
+{x:475,y:270,w:48,h:34,open:false,item:'stone'},
+{x:625,y:475,w:48,h:34,open:false,item:'fuse'},
+{x:800,y:85,w:48,h:34,open:false,item:'stone'},
+{x:120,y:540,w:48,h:34,open:false,item:'battery'}
+];
+const items=[];let checkpoint={x:82,y:82},msg='A criatura está guardando a saída. Encontre-a para localizar a porta.',msgTimer=240;
+let aiFrame=0,monsterPath=[],monsterWaypoint=null,decoy=null;
+const vents=[{x:300,y:565,label:'Duto A',to:1},{x:700,y:80,label:'Duto B',to:0}];
+const generator={x:730,y:175,w:38,h:34,on:false};
+let apparition=null,apparitionCooldown=520;
+let hiddenLocker=null,lockerVisitCount=0,lockerWarningCooldown=0;
+const notes=[{x:505,y:560,text:'RELATÓRIO 07: A criatura reage ao som. Não corra perto dela.'},{x:650,y:205,text:'ANOTAÇÃO: ela fica imóvel quando percebe que está sendo observada.'},{x:285,y:205,text:'DIÁRIO: ouvi alguém bater por dentro dos armários.'}];
+const secretCache={x:505,y:585,found:false};
+function say(t,n=180){msg=t;msgTimer=n}
+function hit(x,y,r,b){return x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h}
+function blocked(x,y){return walls.some(b=>hit(x,y,8,b))||(stage===1&&!door.open&&hit(x,y,8,door))}
+function move(e,dx,dy){let nx=e.x+dx,ny=e.y+dy;if(!blocked(nx,e.y))e.x=nx;if(!blocked(e.x,ny))e.y=ny}
+function segmentHits(a,b,r){const minX=Math.min(a.x,b.x),maxX=Math.max(a.x,b.x),minY=Math.min(a.y,b.y),maxY=Math.max(a.y,b.y);return r.x<maxX&&r.x+r.w>minX&&r.y<maxY&&r.y+r.h>minY&&lineRect(a,b,r)}
+function lineRect(a,b,r){let dx=b.x-a.x,dy=b.y-a.y,t0=0,t1=1;for(const [p,q] of [[-dx,a.x-r.x],[dx,r.x+r.w-a.x],[-dy,a.y-r.y],[dy,r.y+r.h-a.y]]){if(p===0){if(q<0)return false}else{let t=q/p;if(p<0){if(t>t1)return false;t0=Math.max(t0,t)}else{if(t<t0)return false;t1=Math.min(t1,t)}}}return true}
+function clearSight(a,b){return !walls.some(w=>segmentHits(a,b,w))&&!(!door.open&&segmentHits(a,b,door))}
+function near(a,b,range){return Math.hypot(a.x-b.x,a.y-b.y)<range}
+function throwStone(){
+ if(!running||gameOver||won)return;
+ if(player.hidden){say('Saia do esconderijo antes de lançar uma pedra.');return}
+ if(player.rocks<=0){say('Você não tem mais pedras. Procure outra no chão.');return}
+ const f=player.facing||{x:1,y:0};
+ let tx=player.x+f.x*155,ty=player.y+f.y*155;
+ // Stop the stone at the first wall so it cannot pass through obstacles.
+ for(let k=1;k<=16;k++){
+  const qx=player.x+f.x*k*10,qy=player.y+f.y*k*10;
+  if(walls.some(w=>hit(qx,qy,4,w))||(!door.open&&hit(qx,qy,4,door))){
+   tx=player.x+f.x*(k-1)*10;ty=player.y+f.y*(k-1)*10;break;
+  }
+ }
+ decoy={x:tx,y:ty,timer:420};
+ player.rocks--;
+ player.noise=0;
+ say('CRAAASH! A pedra bateu com força. A criatura disparou para investigar! '+player.rocks+' pedra(s) restante(s).');
+ if(audioCtx)stoneImpactSound();
+}
+function interact(){
+ if(!running||gameOver||won)return;
+ if(player.hidden){player.hidden=false;if(hiddenLocker)hiddenLocker.lastExit=aiFrame;say('Você saiu do armário.');hiddenLocker=null;return}
+ for(let i=0;i<vents.length;i++)if(near(player,vents[i],34)){
+  const target=vents[vents[i].to];
+  if(!down('KeyC')&&!touch.C){say('O duto é estreito. Agache com C e pressione E para entrar.');return}
+  player.x=target.x;player.y=target.y;player.noise=0;say('Você atravessou o duto de ventilação.');return;
+ }
+ if(near(player,{x:generator.x+generator.w/2,y:generator.y+generator.h/2},55)){
+  if(!generator.on){
+   if(player.hasFuse){generator.on=true;say('Gerador ligado! A energia da fábrica voltou.');if(audioCtx)machineSound();}
+   else say('O gerador precisa de um fusível. Procure nas gavetas.');
+  }else say('O gerador já está funcionando.');
+  return;
+ }
+ for(const l of lockers)if(near(player,{x:l.x+l.w/2,y:l.y+l.h/2},48)){l.open=true;player.hidden=true;hiddenLocker=l;lockerVisitCount++;l.suspicion=(l.suspicion||0)+1;player.noise=0;say(l.suspicion>=2?'Você voltou ao mesmo armário... talvez a criatura tenha percebido.':'Você se escondeu no armário. Pressione E para sair.');return}
+ for(const n of notes)if(!n.read&&near(player,n,34)){n.read=true;say(n.text,260);return}
+ if(!secretCache.found&&near(player,secretCache,38)){secretCache.found=true;player.rocks+=2;player.flashlightBattery=Math.min(100,player.flashlightBattery+25);say('Você encontrou um esconderijo secreto: 2 pedras e uma pilha!');return}
+ for(const d of drawers)if(near(player,{x:d.x+d.w/2,y:d.y+d.h/2},48)){
+  if(!d.open){
+   d.open=true;player.noise=18;
+   const names={key:'uma chave',tool:'uma marreta',battery:'pilhas para a lanterna',stone:'uma pedra para distrair a criatura',fuse:'um fusível'};
+   say('Gaveta aberta. Você encontrou '+(names[d.item]||'um objeto')+'.');
+   if(d.item==='key')player.hasKey=true;
+   if(d.item==='tool')player.hasTool=true;
+   if(d.item==='battery'){player.flashlightBattery=Math.min(100,player.flashlightBattery+40);player.energy=Math.min(100,player.energy+20);}
+   if(d.item==='stone')player.rocks+=2;
+   if(d.item==='fuse')player.hasFuse=true;
+  }
+  else say('A gaveta está vazia.');return;
+ }
+ if(near(player,{x:door.x,y:door.y+door.h/2},55)){
+  if(player.hasKey&&generator.on){door.open=true;say('Gerador ligado e chave usada! A passagem está aberta. Atravesse o vão à direita!');}
+  else if(player.hasKey&&!generator.on)say('A fechadura eletrônica está sem energia. Encontre o fusível e ligue o gerador.');
+  else if(player.hasTool){door.hits++;player.noise=100;monster.state='investigate';monster.target={x:player.x,y:player.y};monster.alert=190;say('PANCADA! A marreta ecoa pela fábrica! ('+door.hits+'/3)');if(audioCtx)hammerSound();if(door.hits>=3){door.open=true;say('A porta cedeu! CORRA! Atravesse a passagem!');}}
+  else say('PORTA TRANCADA: encontre chave + fusível para ligar o gerador, ou use a marreta com 3 pancadas.');
+ }
+}
+function clearControls(){
+ Object.keys(keys).forEach(k=>keys[k]=false);
+ Object.keys(touch).forEach(k=>touch[k]=false);
+}
+const heldCodes=new Set();
+function clearControls(){
+ heldCodes.clear();
+ Object.keys(touch).forEach(k=>touch[k]=false);
+}
+function down(code){return heldCodes.has(code)}
+document.addEventListener('keydown',e=>{
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+ heldCodes.add(e.code);
+ if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyF'&&!e.repeat)throwStone();if(e.code==='KeyL'&&!e.repeat){player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.');}
+});
+document.addEventListener('keyup',e=>heldCodes.delete(e.code));
+window.addEventListener('blur',clearControls);window.addEventListener('pagehide',clearControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()});
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const code=({ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight'})[b.dataset.key];
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);touch[b.dataset.key]=true});
+ ['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>touch[b.dataset.key]=false));
+});
+document.querySelectorAll('[data-hold]').forEach(b=>{
+ const k=b.dataset.hold;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);touch[k]=true});
+ ['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>touch[k]=false));
+});
+
+let audioCtx=null,ambientGain=null,nextAmbientAt=0;
+function startAmbience(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!audioCtx)audioCtx=new AC();
+  audioCtx.resume();
+  if(!ambientGain){
+   ambientGain=audioCtx.createGain();ambientGain.gain.value=.018;ambientGain.connect(audioCtx.destination);
+   const hum=audioCtx.createOscillator();hum.type='sawtooth';hum.frequency.value=48;hum.connect(ambientGain);hum.start();
+   const low=audioCtx.createOscillator();low.type='sine';low.frequency.value=61;const g=audioCtx.createGain();g.gain.value=.35;low.connect(g);g.connect(ambientGain);low.start();
+  }
+  nextAmbientAt=performance.now()+3500;
+ }catch(e){}
+}
+function machineSound(){
+ if(!audioCtx)return;
+ try{
+  const t=audioCtx.currentTime;
+  // Motor pesado que acelera e desacelera como uma máquina industrial antiga.
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(38+Math.random()*12,t);
+  osc.frequency.linearRampToValueAtTime(54+Math.random()*18,t+.45);
+  osc.frequency.linearRampToValueAtTime(34+Math.random()*10,t+2.1);
+  filter.type='lowpass';filter.frequency.value=145;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.035,t+.18);gain.gain.setValueAtTime(.035,t+1.5);gain.gain.exponentialRampToValueAtTime(.0001,t+2.6);
+  osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+2.7);
+  // Pancada metálica curta, como uma tubulação ou prensa trabalhando ao longe.
+  const clang=audioCtx.createOscillator(),cg=audioCtx.createGain(),cf=audioCtx.createBiquadFilter();
+  clang.type='triangle';clang.frequency.setValueAtTime(260+Math.random()*180,t+.12);
+  clang.frequency.exponentialRampToValueAtTime(72,t+.85);
+  cf.type='bandpass';cf.frequency.value=430;cf.Q.value=1.3;
+  cg.gain.setValueAtTime(.0001,t+.12);cg.gain.exponentialRampToValueAtTime(.028,t+.16);cg.gain.exponentialRampToValueAtTime(.0001,t+1.05);
+  clang.connect(cf);cf.connect(cg);cg.connect(audioCtx.destination);clang.start(t+.12);clang.stop(t+1.1);
+ }catch(e){}
+}
+function hammerSound(){
+ if(!audioCtx)return;try{const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='square';o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(38,t+.48);f.type='lowpass';f.frequency.value=520;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.30,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.78);}catch(e){}
+}
+function stoneImpactSound(){
+ if(!audioCtx)return;
+ try{
+  const t=audioCtx.currentTime;
+  // Impacto seco e alto, seguido por um eco curto no corredor.
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+  osc.type='triangle';osc.frequency.setValueAtTime(190,t);osc.frequency.exponentialRampToValueAtTime(42,t+.32);
+  filter.type='lowpass';filter.frequency.value=720;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.22,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.62);
+  osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+.65);
+  const echo=audioCtx.createOscillator(),eg=audioCtx.createGain();echo.type='square';echo.frequency.setValueAtTime(740,t+.025);echo.frequency.exponentialRampToValueAtTime(130,t+.2);
+  eg.gain.setValueAtTime(.0001,t+.025);eg.gain.linearRampToValueAtTime(.075,t+.04);eg.gain.exponentialRampToValueAtTime(.0001,t+.24);
+  echo.connect(eg);eg.connect(audioCtx.destination);echo.start(t+.025);echo.stop(t+.26);
+ }catch(e){}
+}
+function eerieSound(){
+ if(!audioCtx)return;
+ try{
+  const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+  const metallic=Math.random()>.45;
+  osc.type=metallic?'triangle':'sawtooth';
+  osc.frequency.setValueAtTime(metallic?180+Math.random()*220:65+Math.random()*45,t);
+  osc.frequency.exponentialRampToValueAtTime(metallic?55:28,t+1.1+Math.random());
+  filter.type='lowpass';filter.frequency.value=metallic?850:260;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(metallic?.045:.025,t+.06);gain.gain.exponentialRampToValueAtTime(.0001,t+1.5);
+  osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+1.6);
+ }catch(e){}
+}
+document.getElementById('interact').onclick=interact;document.getElementById('start').onclick=()=>{overlay.style.display='none';running=true;startAmbience()};
+function gridBlocked(gx,gy){
+ const cell=20,x=gx*cell+cell/2,y=gy*cell+cell/2;
+ if(x<30||x>W-30||y<30||y>H-30)return true;
+ return walls.some(w=>hit(x,y,7,w))||(!door.open&&hit(x,y,7,door));
+}
+function findMonsterPath(tx,ty){
+ const cell=20,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell);
+ const toCell=(x,y)=>({x:Math.max(0,Math.min(cols-1,Math.floor(x/cell))),y:Math.max(0,Math.min(rows-1,Math.floor(y/cell)))});
+ let start=toCell(monster.x,monster.y),goal=toCell(tx,ty);
+ const nearestFree=(origin)=>{
+  if(!gridBlocked(origin.x,origin.y))return origin;
+  for(let r=1;r<5;r++)for(let oy=-r;oy<=r;oy++)for(let ox=-r;ox<=r;ox++){
+   const q={x:origin.x+ox,y:origin.y+oy};
+   if(q.x>=0&&q.x<cols&&q.y>=0&&q.y<rows&&!gridBlocked(q.x,q.y))return q;
+  }
+  return origin;
+ };
+ start=nearestFree(start);goal=nearestFree(goal);
+ const id=(x,y)=>y*cols+x,total=cols*rows,prev=new Int32Array(total);prev.fill(-1);
+ const seen=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;
+ const sid=id(start.x,start.y),gid=id(goal.x,goal.y);queue[tail++]=sid;seen[sid]=1;
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ while(head<tail&&!seen[gid]){
+  const cur=queue[head++],x=cur%cols,y=Math.floor(cur/cols);
+  for(const [dx,dy] of dirs){
+   const nx=x+dx,ny=y+dy;if(nx<0||nx>=cols||ny<0||ny>=rows||gridBlocked(nx,ny))continue;
+   const ni=id(nx,ny);if(seen[ni])continue;seen[ni]=1;prev[ni]=cur;queue[tail++]=ni;
+  }
+ }
+ if(!seen[gid])return [];
+ const out=[];let cur=gid;
+ while(cur!==sid&&cur>=0){out.push({x:(cur%cols)*cell+cell/2,y:Math.floor(cur/cols)*cell+cell/2});cur=prev[cur]}
+ out.reverse();return out;
+}
+function update(){
+ if(!running||gameOver||won)return;
+ animTime+=0.12;
+
+ if(stageBanner>0)stageBanner--;
+ if(audioCtx&&performance.now()>nextAmbientAt){
+  if(Math.random()<.58)machineSound();else eerieSound();
+  nextAmbientAt=performance.now()+3000+Math.random()*5000;
+ }
+ let dx=((down('KeyD')||down('ArrowRight')||touch.ArrowRight)?1:0)-((down('KeyA')||down('ArrowLeft')||touch.ArrowLeft)?1:0),dy=((down('KeyS')||down('ArrowDown')||touch.ArrowDown)?1:0)-((down('KeyW')||down('ArrowUp')||touch.ArrowUp)?1:0);
+ const crouch=down('KeyC')||touch.C,sprint=(down('ShiftLeft')||down('ShiftRight')||touch.Shift)&&player.energy>1&&!crouch&&(dx||dy),len=Math.hypot(dx,dy)||1,speed=crouch?0.95:sprint?2.65:1.65;
+ if(dx||dy){player.facing={x:dx/len,y:dy/len};if(!player.hidden)move(player,dx/len*speed,dy/len*speed);player.noise=player.hidden?0:crouch?0:sprint?100:12;if(sprint)player.energy=Math.max(0,player.energy-.45);else player.energy=Math.min(100,player.energy+.13)}
+ else {player.noise=0;player.energy=Math.min(100,player.energy+.22)}
+ if(player.flashlightOn){
+  player.flashlightBattery=Math.max(0,player.flashlightBattery-.035);
+  if(player.flashlightBattery<=0){player.flashlightOn=false;say('A bateria da lanterna acabou!');}
+ }
+ // IA: visão bloqueada por paredes, audição por ruídos e perseguição com caminho calculado.
+ if(stage===2){
+  const d1=Math.hypot(player.x-monster.x,player.y-monster.y)||1;
+  const sees1=!player.hidden&&d1<285&&clearSight(monster,player);
+  if(sees1){monster.state='chase';monster.target={x:player.x,y:player.y};monster.alert=180;}else if(monster.alert>0)monster.alert--;else if(monster.state==='chase')monster.state='search';
+  if(monster.state==='chase'&&monster.target){let ax=monster.target.x-monster.x,ay=monster.target.y-monster.y,dd=Math.hypot(ax,ay)||1;move(monster,ax/dd*2.0,ay/dd*2.0);monster.face={x:ax/dd,y:ay/dd};}
+  const d2=Math.hypot(player.x-watcher.x,player.y-watcher.y)||1;
+  const sees2=!player.hidden&&d2<220&&clearSight(watcher,player);
+  if(sees2){watcher.state='chase';watcher.target={x:player.x,y:player.y};watcher.alert=150;}else if(watcher.alert>0)watcher.alert--;else if(watcher.state==='chase')watcher.state='patrol';
+  if(watcher.state==='chase'&&watcher.target){let ax=watcher.target.x-watcher.x,ay=watcher.target.y-watcher.y,dd=Math.hypot(ax,ay)||1;move(watcher,ax/dd*1.55,ay/dd*1.55);}
+  else {watcher.x+=watcher.dir*.65;if(watcher.x>920)watcher.dir=-1;if(watcher.x<680)watcher.dir=1;}
+  if(!player.hidden&&(near(player,monster,18)&&monster.state==='chase'||near(player,watcher,18)&&watcher.state==='chase')){player.lives--;player.x=checkpoint.x;player.y=checkpoint.y;monster.state='search';watcher.state='patrol';say('Uma criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
+  document.getElementById('lives').textContent='♥ '.repeat(player.lives)||'SEM VIDAS';document.getElementById('energy').textContent='ENERGIA '+Math.round(player.energy)+'%';document.getElementById('objective').textContent='OBJ: sobreviva aos dois monstros';if(msgTimer>0)msgTimer--;return;
+ }
+ const vx=player.x-monster.x,vy=player.y-monster.y,dist=Math.hypot(vx,vy)||1;
+ const dot=(vx/dist)*monster.face.x+(vy/dist)*monster.face.y;
+ const visionRange=crouch?118:255;
+ const sees=!player.hidden&&dist<visionRange&&dot>-0.18&&clearSight(monster,player);
+ const hears=!player.hidden&&player.noise>0&&dist<(player.noise>=80?330:player.noise>=10?105:0);
+ if(decoy&&decoy.timer>0){
+  decoy.timer--;
+  if(!sees&&monster.state!=='chase'&&monster.state!=='return'){
+   monster.state='investigate';monster.target={x:decoy.x,y:decoy.y};monster.alert=Math.max(monster.alert,Math.min(420,decoy.timer));
+  }
+ }else if(decoy&&decoy.timer<=0&&monster.state!=='investigate'){decoy=null}
+ if(sees){
+  monster.state='chase';monster.target={x:player.x,y:player.y};monster.alert=300;
+ }else if(hears){
+  monster.state='investigate';monster.target={x:player.x,y:player.y};monster.alert=210;
+ }
+ // A criatura passa a desconfiar de armários usados repetidamente.
+ if(player.hidden&&hiddenLocker&&hiddenLocker.suspicion>=2&&monster.state!=='chase'&&Math.hypot(monster.x-(hiddenLocker.x+hiddenLocker.w/2),monster.y-(hiddenLocker.y+hiddenLocker.h/2))<330){
+  monster.state='investigate';monster.target={x:hiddenLocker.x+hiddenLocker.w/2,y:hiddenLocker.y+hiddenLocker.h/2};monster.alert=Math.max(monster.alert,210);
+  if(lockerWarningCooldown<=0){say('Os passos pararam diante do armário...');lockerWarningCooldown=420;}
+ }
+ if(lockerWarningCooldown>0)lockerWarningCooldown--;
+ if(monster.alert>0)monster.alert--;
+ else if(monster.state==='chase'||monster.state==='investigate'){
+  monster.state='search';monster.alert=130;monster.target={x:monster.x,y:monster.y};monsterPath=[];monsterWaypoint=null;
+ }
+ if(monster.state==='guard'){
+  monster.target=null;monsterPath=[];monsterWaypoint=null;
+ }
+ if(monster.state==='search'&&monster.alert<=0){
+  // Em vez de teleportar, a criatura regressa fisicamente à porta.
+  monster.state='return';monster.target={x:910,y:326};monsterPath=[];monsterWaypoint=null;
+ }
+ if(monster.state==='return'&&Math.hypot(monster.x-910,monster.y-326)<16){
+  monster.state='guard';monster.target=null;monsterPath=[];monsterWaypoint=null;
+  monster.face={x:1,y:-0.12};
+ }
+ // Aparições rápidas ao longe: não atacam, mas criam tensão e desaparecem.
+ apparitionCooldown--;
+ if(apparitionCooldown<=0&&!apparition){
+  const spots=[{x:285,y:210},{x:625,y:300},{x:850,y:470},{x:455,y:90}];
+  const spot=spots[Math.floor(Math.random()*spots.length)];
+  if(Math.hypot(player.x-spot.x,player.y-spot.y)>105)apparition={x:spot.x,y:spot.y,timer:48};
+  apparitionCooldown=500+Math.floor(Math.random()*520);
+ }
+ if(apparition){apparition.timer--;if(apparition.timer<=0)apparition=null;}
+ aiFrame++;
+ if(monster.target&&(aiFrame%9===0||!monsterPath.length||!monsterWaypoint)){
+  monsterPath=findMonsterPath(monster.target.x,monster.target.y);
+  monsterWaypoint=monsterPath.length?monsterPath[0]:null;
+ }
+ if(monsterWaypoint){
+  let ax=monsterWaypoint.x-monster.x,ay=monsterWaypoint.y-monster.y,d=Math.hypot(ax,ay)||1;
+  if(decoy&&monster.state==='investigate'&&Math.hypot(monster.x-decoy.x,monster.y-decoy.y)<18){
+   monsterPath=[];monsterWaypoint=null;monster.target={x:monster.x,y:monster.y};monster.state='search';monster.alert=145;decoy=null;
+  }
+  if(d<9){monsterPath.shift();monsterWaypoint=monsterPath.length?monsterPath[0]:null}
+  else{
+   const sp=monster.state==='chase'?2.05:monster.state==='investigate'&&decoy?3.25:monster.state==='investigate'?1.35:monster.state==='return'?.95:.7;
+   monster.face={x:ax/d,y:ay/d};move(monster,ax/d*sp,ay/d*sp);
+  }
+ }
+ if(!player.hidden&&near(player,monster,17)&&monster.state==='chase'){player.lives--;player.x=checkpoint.x;player.y=checkpoint.y;monster.x=910;monster.y=326;monster.state='guard';monster.target=null;monster.alert=0;monsterPath=[];monsterWaypoint=null;monster.face={x:1,y:-0.12};say('A criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
+ if(door.open&&player.x>980&&stage===1){
+  // Ao atravessar a porta, entra diretamente no próximo estágio.
+  stage=2;
+  walls.splice(0,walls.length,
+   {x:0,y:0,w:1000,h:22},{x:0,y:628,w:1000,h:22},{x:0,y:0,w:22,h:650},{x:978,y:0,w:18,h:250},{x:978,y:400,w:18,h:250},
+   {x:145,y:22,w:18,h:230},{x:145,y:335,w:18,h:293},{x:290,y:22,w:18,h:145},{x:290,y:245,w:18,h:383},
+   {x:440,y:22,w:18,h:300},{x:440,y:420,w:18,h:208},{x:600,y:22,w:18,h:175},{x:600,y:285,w:18,h:343},
+   {x:760,y:22,w:18,h:275},{x:760,y:385,w:18,h:243},{x:160,y:180,w:120,h:18},{x:310,y:330,w:130,h:18},
+   {x:460,y:190,w:140,h:18},{x:620,y:440,w:140,h:18},{x:800,y:250,w:120,h:18});
+  player.x=78;player.y=325;player.hidden=false;player.noise=0;player.facing={x:1,y:0};checkpoint={x:78,y:325};
+  monster.x=380;monster.y=95;monster.state='patrol';monster.target=null;monster.alert=0;
+  watcher.x=850;watcher.y=530;watcher.state='patrol';watcher.alert=0;watcher.target=null;
+  clearControls();stageBanner=150;say('SETOR 2 — A fábrica continua. Dois monstros estão à solta.',260);
+ }
+ if(stage===2&&player.x>980&&player.y>250&&player.y<400){won=true;end('VOCÊ ESCAPOU?','Você encontrou outra saída... mas os sons continuam atrás de você.');}
+ document.getElementById('lives').textContent='♥ '.repeat(player.lives)||'SEM VIDAS';document.getElementById('energy').textContent='ENERGIA '+Math.round(player.energy)+'%';document.getElementById('objective').textContent=player.hasKey?'OBJ: alcance a saída':'OBJ: encontre a saída guardada';if(msgTimer>0)msgTimer--;
+}
+function end(t,b){overlay.style.display='flex';document.getElementById('panel').innerHTML='<h2>'+t+'</h2><p>'+b+'</p><button onclick="location.reload()">JOGAR NOVAMENTE</button>'}
+function limb(x,y,angle,length,width,color){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ ctx.fillStyle='#0b0e0b';ctx.fillRect(-width/2-1,-1,width+2,length+2);
+ ctx.fillStyle=color;ctx.fillRect(-width/2,0,width,length);
+ ctx.fillStyle='rgba(235,240,220,.16)';ctx.fillRect(-width/2+1,1,2,Math.max(2,length-3));
+ ctx.restore();
+}
+function drawPlayer(){
+ if(player.hidden)return;
+ const moving=!!(down('KeyW')||down('KeyA')||down('KeyS')||down('KeyD')||down('ArrowUp')||down('ArrowDown')||down('ArrowLeft')||down('ArrowRight')||touch.ArrowUp||touch.ArrowDown||touch.ArrowLeft||touch.ArrowRight);
+ const crouch=down('KeyC')||touch.C;
+ const sprint=down('ShiftLeft')||down('ShiftRight')||touch.Shift;
+ const swing=moving?Math.sin(animTime*(sprint?1.8:1.15))*.62:Math.sin(animTime*.35)*.04;
+ ctx.save();ctx.translate(player.x,player.y);
+ if(player.facing&&player.facing.x<-.15)ctx.scale(-1,1);
+ if(crouch){
+  // Pose agachada: tronco inclinado, joelhos dobrados e braços baixos.
+  limb(-5,5,swing*.25,7,5,'#40553c');
+  limb(5,5,-swing*.25,7,5,'#40553c');
+  ctx.fillStyle='#171d18';ctx.fillRect(-9,10,8,4);ctx.fillRect(2,10,8,4);
+  limb(-8,-1,-.75+swing*.2,8,4,'#bd895d');
+  limb(8,-1,.75-swing*.2,8,4,'#bd895d');
+  ctx.fillStyle='#252d24';ctx.fillRect(-13,4,5,4);ctx.fillRect(8,4,5,4);
+  ctx.fillStyle='#111a13';ctx.fillRect(-8,-7,16,15);
+  ctx.fillStyle='#536f48';ctx.fillRect(-7,-6,14,13);
+  ctx.fillStyle='#c6ad69';ctx.fillRect(-2,-5,4,10);
+  ctx.fillStyle='#c38e66';ctx.fillRect(-3,-12,6,5);
+  ctx.fillStyle='#c9936b';ctx.fillRect(-6,-19,12,9);
+  ctx.fillStyle='#3a2d25';ctx.fillRect(-6,-20,12,4);
+  ctx.fillStyle='#e3bd55';ctx.fillRect(-8,-22,16,4);ctx.fillRect(-6,-25,12,4);
+  ctx.fillStyle='#25251d';ctx.fillRect(-3,-15,2,2);ctx.fillRect(2,-15,2,2);
+ }else{
+  // Pose em pé.
+  limb(-4,3,swing,11,5,'#40553c');
+  limb(4,3,-swing,11,5,'#40553c');
+  ctx.fillStyle='#171d18';ctx.fillRect(-7,13,7,4);ctx.fillRect(1,13,7,4);
+  limb(-9,-5,-.18+swing*.8,10,4,'#bd895d');
+  limb(9,-5,.18-swing*.8,10,4,'#bd895d');
+  ctx.fillStyle='#252d24';ctx.fillRect(-12,3,5,5);ctx.fillRect(7,3,5,5);
+  ctx.fillStyle='#111a13';ctx.fillRect(-8,-9,16,19);
+  ctx.fillStyle='#536f48';ctx.fillRect(-7,-8,14,17);
+  ctx.fillStyle='#c6ad69';ctx.fillRect(-2,-7,4,13);
+  ctx.fillStyle='#d9bd70';ctx.fillRect(-6,-3,3,3);ctx.fillRect(3,-3,3,3);
+  ctx.fillStyle='#c38e66';ctx.fillRect(-3,-12,6,5);
+  ctx.fillStyle='#c9936b';ctx.fillRect(-6,-19,12,9);
+  ctx.fillStyle='#3a2d25';ctx.fillRect(-6,-20,12,4);
+  ctx.fillStyle='#e3bd55';ctx.fillRect(-8,-22,16,4);ctx.fillRect(-6,-25,12,4);
+  ctx.fillStyle='#25251d';ctx.fillRect(-3,-15,2,2);ctx.fillRect(2,-15,2,2);
+ }
+ ctx.restore();
+}
+function drawMonster(){
+ const chase=monster.state==='chase';
+ const swing=Math.sin(animTime*(chase?2.0:1.0))*(chase?.8:.28);
+ ctx.save();ctx.translate(monster.x,monster.y);
+ if(monster.face&&monster.face.x>0)ctx.scale(-1,1);
+ // Pernas longas e desalinhadas
+ limb(-5,6,swing*.55,19,6,'#38293b');
+ limb(5,6,-swing*.55,17,6,'#493047');
+ ctx.fillStyle='#111014';ctx.fillRect(-11,24+swing*2,10,5);ctx.fillRect(2,22-swing*2,11,5);
+ // Braços muito compridos e garras
+ limb(-10,-9,-.48+swing,25,6,'#50364a');
+ limb(10,-8,.48-swing,28,6,'#5b3b50');
+ ctx.fillStyle='#c8b7a4';
+ for(let k=0;k<3;k++){ctx.fillRect(-17+k*3,14+swing*5,2,8);ctx.fillRect(12+k*3,15-swing*5,2,8)}
+ // Tronco deformado, ombros e costelas
+ ctx.fillStyle='#120d14';ctx.fillRect(-11,-15,22,29);
+ ctx.fillStyle='#51354c';ctx.fillRect(-9,-14,18,27);
+ ctx.fillStyle='#211722';ctx.fillRect(-5,-10,10,20);
+ for(let k=0;k<4;k++){ctx.fillStyle='#aa8a91';ctx.fillRect(-9,-9+k*5,6,2);ctx.fillRect(3,-9+k*5,6,2)}
+ // Pescoço e cabeça assimétrica
+ ctx.fillStyle='#3d293d';ctx.fillRect(-5,-20,10,9);
+ ctx.fillStyle='#0d0a10';ctx.fillRect(-9,-31,17,15);
+ ctx.fillStyle='#583b50';ctx.fillRect(-8,-30,15,13);
+ ctx.fillStyle='#6b455d';ctx.fillRect(-11,-26,4,6);ctx.fillRect(6,-34,5,9);
+ ctx.fillStyle='#f15d51';ctx.fillRect(-5,-25,4,3);
+ ctx.fillStyle='#f0d9a0';ctx.fillRect(3,-26,3,2);
+ ctx.fillStyle='#09070b';ctx.fillRect(-3,-19,8,3);
+ ctx.fillStyle='#d2c1b4';ctx.fillRect(-1,-18,2,3);ctx.fillRect(3,-18,2,3);
+ ctx.restore();
+}
+function drawWatcher(){
+ ctx.save();ctx.translate(watcher.x,watcher.y);
+ ctx.fillStyle='#08090d';ctx.fillRect(-10,-28,20,48);ctx.fillRect(-16,-18,6,34);ctx.fillRect(10,-18,6,34);
+ ctx.fillStyle='#353747';ctx.fillRect(-7,-25,14,38);ctx.fillRect(-5,-39,10,15);
+ ctx.fillStyle='#c4d7ff';ctx.fillRect(-4,-34,3,2);ctx.fillRect(2,-34,3,2);
+ ctx.fillStyle='#11121a';ctx.fillRect(-9,17,7,15);ctx.fillRect(3,17,7,15);
+ ctx.restore();
+}
+function draw(){
+ function scene(){
+  ctx.fillStyle=stage===2?'#17131c':'#111a14';ctx.fillRect(0,0,W,H);
+  for(let y=22;y<H-22;y+=32)for(let x=22;x<W-22;x+=32){
+   ctx.fillStyle=stage===2?(((x/32+y/32)%2<1)?'#29202b':'#211b26'):(((x/32+y/32)%2<1)?'#1b281f':'#202c23');ctx.fillRect(x,y,31,31);
+   ctx.strokeStyle='#29372d';ctx.strokeRect(x,y,31,31);
+  }
+  walls.forEach(b=>{ctx.fillStyle='#647064';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#344137';ctx.fillRect(b.x+3,b.y+3,Math.max(0,b.w-6),Math.max(0,b.h-6))});
+  // Detalhes de cenário em pixels: sujeira, riscos no concreto e parafusos.
+  for(let gy=42;gy<610;gy+=64)for(let gx=42;gx<960;gx+=72){
+   const seed=((gx*17+gy*31)%11);
+   ctx.fillStyle=seed<4?'rgba(94,105,83,.22)':'rgba(8,13,10,.22)';
+   ctx.fillRect(gx+seed,gy+(seed*3%13),2+(seed%3),2);
+   if(seed===2||seed===7){ctx.fillStyle='rgba(126,133,105,.24)';ctx.fillRect(gx+17,gy+21,7,1);ctx.fillRect(gx+21,gy+22,3,1)}
+  }
+  walls.forEach(b=>{
+   ctx.fillStyle='#788276';ctx.fillRect(b.x,b.y,b.w,b.h);
+   ctx.fillStyle='#303b32';ctx.fillRect(b.x+3,b.y+3,Math.max(0,b.w-6),Math.max(0,b.h-6));
+   ctx.fillStyle='#a0a88e';ctx.fillRect(b.x+4,b.y+4,3,3);
+   if(b.w>35||b.h>35){ctx.fillStyle='#151d17';ctx.fillRect(b.x+b.w-7,b.y+5,3,3);ctx.fillRect(b.x+5,b.y+b.h-7,3,3)}
+  });
+  if(stage===1)[[75,180],[235,245],[455,245],[635,100],[625,345],[850,300],[910,560],[850,70]].forEach(([x,y])=>{
+   ctx.fillStyle='#344239';ctx.fillRect(x,y,48,42);ctx.fillStyle='#657366';ctx.fillRect(x+5,y+5,38,7);ctx.fillStyle='#111';ctx.fillRect(x+10,y+19,28,17);
+  });
+  // Pistas colecionáveis e esconderijo secreto.
+  if(stage===1)notes.forEach(n=>{if(!n.read){ctx.fillStyle='#c8b77b';ctx.fillRect(n.x-5,n.y-4,10,8);ctx.fillStyle='#51452e';ctx.fillRect(n.x-3,n.y-2,6,1)}});
+  if(stage===1&&!secretCache.found){ctx.fillStyle='#25352a';ctx.fillRect(secretCache.x-13,secretCache.y-8,26,16);ctx.fillStyle='#b6c58c';ctx.fillRect(secretCache.x-7,secretCache.y-3,14,2);}
+  // Dutos de ventilação com grelha pixelada.
+  if(stage===1)vents.forEach(v=>{ctx.fillStyle='#303c34';ctx.fillRect(v.x-17,v.y-13,34,26);ctx.fillStyle='#778274';ctx.fillRect(v.x-14,v.y-10,28,20);ctx.fillStyle='#1b241e';for(let k=-9;k<=9;k+=6)ctx.fillRect(v.x+k,v.y-8,2,16);ctx.fillStyle='#c0c99a';ctx.fillRect(v.x-4,v.y-3,8,2)});
+  // Gerador industrial.
+  if(stage===1){ctx.fillStyle='#17201a';ctx.fillRect(generator.x-3,generator.y-3,generator.w+6,generator.h+6);
+  ctx.fillStyle=generator.on?'#506e4c':'#4a5147';ctx.fillRect(generator.x,generator.y,generator.w,generator.h);
+  ctx.fillStyle='#202820';ctx.fillRect(generator.x+5,generator.y+6,16,17);
+  ctx.fillStyle=generator.on?'#b8e68a':'#a15b4d';ctx.fillRect(generator.x+25,generator.y+8,7,7);
+  ctx.fillStyle='#8b9a82';ctx.fillRect(generator.x+7,generator.y+27,24,3);}
+  if(apparition){ctx.globalAlpha=Math.min(.8,apparition.timer/16);ctx.fillStyle='#07080a';ctx.fillRect(apparition.x-8,apparition.y-22,16,30);ctx.fillStyle='#d85c54';ctx.fillRect(apparition.x-5,apparition.y-16,3,2);ctx.fillRect(apparition.x+3,apparition.y-16,3,2);ctx.globalAlpha=1;}
+  if(decoy){ctx.fillStyle='#0b0d0b';ctx.beginPath();ctx.ellipse(decoy.x,decoy.y+3,7,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8b9180';ctx.fillRect(decoy.x-4,decoy.y-4,8,6);ctx.fillStyle='#b7c0a0';ctx.fillRect(decoy.x-2,decoy.y-4,3,2)}
+  if(stage===1)lockers.forEach(l=>{ctx.fillStyle='#68765f';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle='#253329';ctx.fillRect(l.x+5,l.y+5,l.w-10,l.h-10);ctx.fillStyle='#b9c68d';ctx.fillRect(l.x+l.w-9,l.y+20,3,5);ctx.fillStyle='#9ba78c';ctx.fillRect(l.x+8,l.y+8,2,2);ctx.fillRect(l.x+l.w-13,l.y+8,2,2);if(l.open){ctx.fillStyle='#8b9b7a';ctx.fillRect(l.x-10,l.y+5,10,l.h-10)}if(l.suspicion>=2){ctx.fillStyle='#bd6559';ctx.fillRect(l.x+13,l.y+17,3,2);ctx.fillRect(l.x+25,l.y+17,3,2)}});
+  if(stage===1)drawers.forEach(d=>{ctx.fillStyle='#6d5840';ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle='#30281f';ctx.fillRect(d.x+4,d.y+4,d.w-8,d.h-8);ctx.fillStyle='#bca77b';ctx.fillRect(d.x+18,d.y+13,12,4);ctx.fillStyle='#927b5b';ctx.fillRect(d.x+5,d.y+5,3,2);ctx.fillRect(d.x+d.w-8,d.y+5,3,2);if(d.open){ctx.fillStyle='#9b8058';ctx.fillRect(d.x+4,d.y+24,d.w-8,13);ctx.fillStyle=d.item==='stone'?'#aab09a':d.item==='key'?'#e3ce8d':d.item==='fuse'?'#d5a95b':'#b8c99a';ctx.fillRect(d.x+20,d.y+28,8,3)}});
+  if(stage===1){ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);
+  ctx.fillStyle='#17251a';ctx.fillRect(door.x-10,door.y-23,44,18);
+  ctx.fillStyle=door.open?'#9be39a':'#b8d68a';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',door.x-7,door.y-10);
+  ctx.fillStyle='#d2b36d';ctx.fillRect(door.x+4,door.y+38,4,5);}
+  // Luminárias industriais fixadas às paredes. Falham e ocasionalmente dão um clarão forte.
+  const now=performance.now();
+  [[170,82,0,'v'],[170,292,1,'v'],[350,75,2,'v'],[540,105,3,'v'],[760,270,4,'v'],[820,300,5,'v'],[235,170,6,'h'],[455,170,7,'h']].forEach(([x,y,i,axis])=>{
+   const wave=(Math.sin(now/(390+i*21)+i*1.8)+1)/2;
+   const flicker=wave>.28&&Math.sin(now/67+i*3.1)>-.8;
+   const flash=Math.pow(Math.max(0,Math.sin(now/(1050+i*95)+i*2.7)),18);
+   ctx.fillStyle='#202a23';
+   if(axis==='v'){ctx.fillRect(x-5,y-15,10,30);ctx.fillRect(x-13,y-9,8,18);}
+   else{ctx.fillRect(x-15,y-5,30,10);ctx.fillRect(x-9,y+5,18,8);}
+   ctx.fillStyle=flash>.35?'#fff7c9':flicker?'#f0df9b':'#343a31';
+   if(axis==='v')ctx.fillRect(x-13,y-5,8,10);else ctx.fillRect(x-5,y+5,10,8);
+   const intensity=(flicker?.18:0)+flash*.8;
+   if(intensity>.04){
+    const gx=axis==='v'?x-16:x,gy=axis==='v'?y:y+16;
+    const radius=55+flash*105;
+    const glow=ctx.createRadialGradient(gx,gy,1,gx,gy,radius);
+    glow.addColorStop(0,`rgba(255,244,190,${Math.min(.8,intensity)})`);
+    glow.addColorStop(.28,`rgba(244,225,155,${Math.min(.35,intensity*.55)})`);
+    glow.addColorStop(1,'rgba(226,213,139,0)');
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(gx,gy,radius,0,Math.PI*2);ctx.fill();
+    if(flash>.55){ctx.fillStyle=`rgba(255,247,210,${Math.min(.28,flash*.22)})`;ctx.fillRect(x-42,y-42,84,84)}
+   }
+  });
+  drawMonster();if(stage===2)drawWatcher();drawPlayer();
+ }
+ scene();
+ // Campo de visão menor, com borda irregular para uma sensação de lanterna fraca.
+ ctx.fillStyle='rgba(0,0,0,0.992)';ctx.fillRect(0,0,W,H);
+ // Luz ambiente fraca das luminárias: mesmo fora da visão do jogador, revela
+ // discretamente o piso e os contornos das paredes próximas.
+ const now=performance.now();
+ const ambientLamps=[[170,82,0,'v'],[170,292,1,'v'],[350,75,2,'v'],[540,105,3,'v'],[760,270,4,'v'],[820,300,5,'v'],[235,170,6,'h'],[455,170,7,'h']];
+ const active=[];
+ ambientLamps.forEach(([x,y,i,axis])=>{
+  const wave=(Math.sin(now/(390+i*21)+i*1.8)+1)/2;
+  const flicker=wave>.28&&Math.sin(now/67+i*3.1)>-.8;
+  const flash=Math.pow(Math.max(0,Math.sin(now/(1050+i*95)+i*2.7)),18);
+  const power=(flicker?.11:0)+flash*.34;
+  if(power<=.015)return;
+  const gx=axis==='v'?x-16:x,gy=axis==='v'?y:y+16;
+  const radius=flash>.35?145:92;
+  const glow=ctx.createRadialGradient(gx,gy,2,gx,gy,radius);
+  glow.addColorStop(0,`rgba(221,218,166,${Math.min(.27,power)})`);
+  glow.addColorStop(.48,`rgba(158,177,137,${Math.min(.12,power*.42)})`);
+  glow.addColorStop(1,'rgba(120,145,116,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(gx,gy,radius,0,Math.PI*2);ctx.fill();
+  // A luminária acesa fica visível como um pequeno ponto na parede.
+  ctx.fillStyle=flash>.35?'rgba(255,247,205,.9)':'rgba(205,211,155,.48)';
+  ctx.fillRect(gx-2,gy-2,4,4);
+  active.push({x:gx,y:gy,r:radius,power});
+ });
+ // Contornos discretos das paredes dentro do alcance das lâmpadas.
+ walls.forEach(w=>{
+  const cx=w.x+w.w/2,cy=w.y+w.h/2;
+  let best=0;
+  active.forEach(l=>{
+   const d=Math.hypot(cx-l.x,cy-l.y);
+   if(d<l.r+35)best=Math.max(best,l.power*(1-d/(l.r+35)));
+  });
+  if(best>.008){
+   ctx.strokeStyle=`rgba(156,185,145,${Math.min(.24,best*.75)})`;
+   ctx.lineWidth=2;ctx.strokeRect(w.x+1,w.y+1,w.w-2,w.h-2);
+   ctx.fillStyle=`rgba(91,119,91,${Math.min(.10,best*.3)})`;
+   ctx.fillRect(w.x+2,w.y+2,w.w-4,w.h-4);
+  }
+ });
+ const rays=[];
+ for(let a=0;a<Math.PI*2;a+=Math.PI/180){
+  const dx=Math.cos(a),dy=Math.sin(a);let lastX=player.x,lastY=player.y;
+  const maxR=108+(Math.sin(a*7+animTime)*4);
+  for(let r=0;r<=maxR;r+=2){
+   const x=player.x+dx*r,y=player.y+dy*r;
+   if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;
+   lastX=x;lastY=y;
+  }
+  rays.push([lastX,lastY]);
+ }
+ ctx.save();ctx.beginPath();ctx.moveTo(player.x,player.y);rays.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.closePath();ctx.clip();scene();ctx.restore();
+ // Lanterna: cone mais amplo, com borda pixelada e bateria visível no HUD.
+ if(player.flashlightOn&&player.flashlightBattery>0){
+  const fx=player.x+player.facing.x*62,fy=player.y+player.facing.y*62;
+  const g=ctx.createRadialGradient(fx,fy,5,fx,fy,205);
+  g.addColorStop(0,'rgba(224,225,180,.22)');g.addColorStop(.55,'rgba(190,201,151,.10)');g.addColorStop(1,'rgba(180,190,140,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(fx,fy,205,0,Math.PI*2);ctx.fill();
+ }
+ ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
+ ctx.fillText('PEDRAS '+player.rocks+'  LANTERNA '+Math.ceil(player.flashlightBattery)+'% '+(generator.on?'GERADOR ON':'GERADOR OFF'),30,27);
+ ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';
+ ctx.fillText(msgTimer>0?msg:(player.hidden?'Você está escondido. Pressione E para sair.':'E: interagir · Procure gavetas e armários.'),34,H-44);
+ if(monster.state==='chase'&&clearSight(monster,player)){ctx.fillStyle='#ff665c';ctx.font='bold 13px monospace';ctx.fillText('!',monster.x-3,monster.y-35)}
+ if(stage===2&&watcher.state==='chase'){ctx.fillStyle='#b7c8ff';ctx.font='bold 13px monospace';ctx.fillText('!',watcher.x-3,watcher.y-42)}
+ if(exitCutscene>0){
+  // Mantém o cenário original visível durante toda a animação.
+  if(cutscenePhase===0){
+   // Personagem entrando pela abertura, corpo avançando para fora do mapa.
+   ctx.save();ctx.beginPath();ctx.rect(door.x-8,door.y-8,38,door.h+16);ctx.clip();
+   ctx.fillStyle='#c9936b';ctx.fillRect(door.x-2,player.y-15,15,13);
+   ctx.fillStyle='#536f48';ctx.fillRect(door.x+8,player.y-13,24,25);
+   ctx.fillStyle='#111';ctx.fillRect(door.x+25,player.y-10,12,9);ctx.fillRect(door.x+25,player.y+3,12,9);
+   ctx.restore();
+  }else if(cutscenePhase===1){
+   // A porta permanece escancarada; personagem já passou, por um instante nada acontece.
+   ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(door.x-20,door.y-20,55,door.h+40);
+  }else if(cutscenePhase===2){
+   // Impacto: o jogador é derrubado no chão junto à abertura.
+   ctx.fillStyle='rgba(235,225,190,.48)';ctx.fillRect(door.x-35,door.y-30,88,door.h+60);
+   ctx.fillStyle='#f0e8d6';ctx.font='bold 18px monospace';ctx.fillText('BANG!',door.x-62,door.y-35);
+   ctx.save();ctx.translate(door.x-2,player.y+13);ctx.rotate(-.12);
+   ctx.fillStyle='#c9936b';ctx.fillRect(-23,-8,18,16);
+   ctx.fillStyle='#536f48';ctx.fillRect(-5,-10,40,20);
+   ctx.fillStyle='#111';ctx.fillRect(31,-8,24,7);ctx.fillRect(31,3,24,7);
+   ctx.restore();
+  }else if(cutscenePhase===3){
+   // Corpo desacordado, metade ainda visível no vão; algo o puxa para trás.
+   const px=door.x-12-dragX, py=player.y+13;
+   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(door.x-12,door.y-12,58,door.h+24);
+   ctx.save();ctx.beginPath();ctx.rect(door.x-24,door.y-5,54,door.h+10);ctx.clip();
+   ctx.save();ctx.translate(px,py);ctx.rotate(-.12);
+   ctx.fillStyle='#c9936b';ctx.fillRect(-23,-8,18,16);
+   ctx.fillStyle='#536f48';ctx.fillRect(-5,-10,40,20);
+   ctx.fillStyle='#111';ctx.fillRect(31,-8,24,7);ctx.fillRect(31,3,24,7);
+   ctx.restore();ctx.restore();
+   ctx.fillStyle='#050406';ctx.beginPath();ctx.moveTo(px+12,py-9);ctx.lineTo(px+50,py-28);ctx.lineTo(px+65,py-13);ctx.lineTo(px+28,py+8);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#d4d0c5';ctx.font='bold 13px monospace';ctx.fillText('ALGUÉM ESTÁ TE ARRASTANDO...',door.x-155,door.y+door.h+35);
+  }else if(cutscenePhase===4){
+   const fade=Math.min(1,Math.max(0,(40-exitCutscene)/40));
+   ctx.fillStyle=`rgba(0,0,0,${fade})`;ctx.fillRect(0,0,W,H);
+  }else if(cutscenePhase===5){
+   const fade=Math.min(1,Math.max(0,exitCutscene/45));
+   ctx.fillStyle=`rgba(0,0,0,${fade})`;ctx.fillRect(0,0,W,H);
+  }
+ }
+
+ if(stage===2){ctx.fillStyle='rgba(10,5,14,.65)';ctx.fillRect(0,0,W,22);ctx.fillStyle='#d6a8d9';ctx.font='bold 12px monospace';ctx.fillText('SETOR 2 — ALA DE PRODUÇÃO · ENCONTRE A SAÍDA',28,15);ctx.fillStyle='#8d9b82';ctx.fillRect(975,270,7,110);ctx.fillStyle='#c8d6a0';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',925,260);}
+ if(stageBanner>0){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(280,265,440,72);ctx.fillStyle='#f0d8ee';ctx.font='bold 23px monospace';ctx.fillText('A FÁBRICA NÃO TERMINA AQUI',315,308);}
+}
+let prev=0;function loop(t){if(t-prev>15){update();draw();prev=t}requestAnimationFrame(loop)}draw();requestAnimationFrame(loop);
+})();
+</script></body></html>
