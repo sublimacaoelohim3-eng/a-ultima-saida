@@ -341,18 +341,30 @@ function update(){
   if(player.flashlightBattery<=0){player.flashlightOn=false;say('A bateria da lanterna acabou!');}
  }
  // IA: visão bloqueada por paredes, audição por ruídos e perseguição com caminho calculado.
- if(stage===2){
+ if(stage>=2){
   const d1=Math.hypot(player.x-monster.x,player.y-monster.y)||1;
-  const sees1=!player.hidden&&d1<285&&clearSight(monster,player);
+  const sees1=!player.hidden&&d1<(285+(stage-2)*12)&&clearSight(monster,player);
   if(sees1){monster.state='chase';monster.target={x:player.x,y:player.y};monster.alert=180;}else if(monster.alert>0)monster.alert--;else if(monster.state==='chase')monster.state='search';
-  if(monster.state==='chase'&&monster.target){let ax=monster.target.x-monster.x,ay=monster.target.y-monster.y,dd=Math.hypot(ax,ay)||1;move(monster,ax/dd*2.0,ay/dd*2.0);monster.face={x:ax/dd,y:ay/dd};}
+  if(monster.state==='chase'&&monster.target){let ax=monster.target.x-monster.x,ay=monster.target.y-monster.y,dd=Math.hypot(ax,ay)||1;move(monster,ax/dd*(2.0+(stage-2)*.12),ay/dd*(2.0+(stage-2)*.12));monster.face={x:ax/dd,y:ay/dd};}
   const d2=Math.hypot(player.x-watcher.x,player.y-watcher.y)||1;
   const sees2=!player.hidden&&d2<220&&clearSight(watcher,player);
   if(sees2){watcher.state='chase';watcher.target={x:player.x,y:player.y};watcher.alert=150;}else if(watcher.alert>0)watcher.alert--;else if(watcher.state==='chase')watcher.state='patrol';
-  if(watcher.state==='chase'&&watcher.target){let ax=watcher.target.x-watcher.x,ay=watcher.target.y-watcher.y,dd=Math.hypot(ax,ay)||1;move(watcher,ax/dd*1.55,ay/dd*1.55);}
+  if(watcher.state==='chase'&&watcher.target){let ax=watcher.target.x-watcher.x,ay=watcher.target.y-watcher.y,dd=Math.hypot(ax,ay)||1;move(watcher,ax/dd*(1.55+(stage-2)*.10),ay/dd*(1.55+(stage-2)*.10));}
   else {watcher.x+=watcher.dir*.65;if(watcher.x>920)watcher.dir=-1;if(watcher.x<680)watcher.dir=1;}
   if(!player.hidden&&(near(player,monster,18)&&monster.state==='chase'||near(player,watcher,18)&&watcher.state==='chase')){player.lives--;injuryFrames=420;player.x=checkpoint.x;player.y=checkpoint.y;monster.state='search';watcher.state='patrol';say('Uma criatura encontrou você! Você perdeu uma vida.');if(player.lives<=0){gameOver=true;end('FIM DE JOGO','A fábrica venceu desta vez.');}}
-  document.getElementById('lives').textContent='♥ '.repeat(player.lives)||'SEM VIDAS';document.getElementById('energy').textContent='ENERGIA '+Math.round(player.energy)+'%';document.getElementById('objective').textContent='OBJ: sobreviva aos dois monstros';if(msgTimer>0)msgTimer--;return;
+  if(player.x>980&&player.y>250&&player.y<400){
+   if(stage<7){
+    stage++;player.x=78;player.y=325;checkpoint={x:78,y:325};player.hidden=false;player.noise=0;
+    monster.x=370+((stage*83)%300);monster.y=90+((stage*57)%390);monster.state='patrol';monster.target=null;monster.alert=0;
+    watcher.x=820;watcher.y=520;watcher.state='patrol';watcher.alert=0;watcher.target=null;
+    say('SETOR '+stage+' — '+(['','','ALA DE PRODUÇÃO','LABORATÓRIO','SUBSOLO','SEGURANÇA','EXPERIMENTOS','ORIGEM DA CRIATURA'][stage])+'. Eles estão mais rápidos!',260);
+    stageBanner=130;
+   }else{
+    won=true;const secret=notes.every(n=>n.read)&&secretCache.found;
+    end(secret?'FINAL SECRETO — A ORIGEM':'FINAL — A ÚLTIMA SAÍDA',secret?'Você descobriu os relatórios escondidos e chegou à origem da criatura. A última gravação revela que a fábrica estava observando você desde o começo.':'Você atravessou os sete setores e finalmente escapou. Mas uma câmera continua seguindo seus passos.');
+   }
+  }
+  document.getElementById('lives').textContent='♥ '.repeat(player.lives)||'SEM VIDAS';document.getElementById('energy').textContent='ENERGIA '+Math.round(player.energy)+'%';document.getElementById('objective').textContent='OBJ: sobreviva ao setor '+stage;if(msgTimer>0)msgTimer--;return;
  }
  const vx=player.x-monster.x,vy=player.y-monster.y,dist=Math.hypot(vx,vy)||1;
  const dot=(vx/dist)*monster.face.x+(vy/dist)*monster.face.y;
@@ -594,7 +606,7 @@ function draw(){
     if(flash>.55){ctx.fillStyle=`rgba(255,247,210,${Math.min(.28,flash*.22)})`;ctx.fillRect(x-42,y-42,84,84)}
    }
   });
-  drawMonster();if(stage===2)drawWatcher();drawPlayer();
+  drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  scene();
  // Campo de visão menor, com borda irregular para uma sensação de lanterna fraca.
@@ -707,7 +719,7 @@ function draw(){
  if(barricade.active){ctx.fillStyle='#8a6846';ctx.fillRect(barricade.x,barricade.y,barricade.w,barricade.h);ctx.fillStyle='#c4a16d';ctx.fillRect(barricade.x+5,barricade.y+3,8,3);ctx.fillRect(barricade.x+35,barricade.y+3,8,3)}
  hidingTables.forEach(t=>{ctx.fillStyle='#594b38';ctx.fillRect(t.x,t.y,t.w,t.h);ctx.fillStyle='#9a805b';ctx.fillRect(t.x+3,t.y+3,t.w-6,5);ctx.fillRect(t.x+5,t.y+t.h-5,4,8);ctx.fillRect(t.x+t.w-9,t.y+t.h-5,4,8)});
  cameraStations.forEach(cam=>{ctx.fillStyle='#536c63';ctx.fillRect(cam.x-8,cam.y-6,16,12);ctx.fillStyle='#c5d7a2';ctx.fillRect(cam.x-3,cam.y-2,6,4)});
- if(stage===2){ctx.fillStyle='rgba(10,5,14,.65)';ctx.fillRect(0,0,W,22);ctx.fillStyle='#d6a8d9';ctx.font='bold 12px monospace';ctx.fillText('SETOR 2 — ALA DE PRODUÇÃO · ENCONTRE A SAÍDA',28,15);ctx.fillStyle='#8d9b82';ctx.fillRect(975,270,7,110);ctx.fillStyle='#c8d6a0';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',925,260);}
+ if(stage>=2){const sectorNames=['','','ALA DE PRODUÇÃO','LABORATÓRIO','SUBSOLO','SEGURANÇA','EXPERIMENTOS','ORIGEM DA CRIATURA'];ctx.fillStyle='rgba(10,5,14,.65)';ctx.fillRect(0,0,W,22);ctx.fillStyle='#d6a8d9';ctx.font='bold 12px monospace';ctx.fillText('SETOR '+stage+' — '+sectorNames[stage]+' · ENCONTRE A SAÍDA',28,15);ctx.fillStyle='#8d9b82';ctx.fillRect(975,270,7,110);ctx.fillStyle='#c8d6a0';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',925,260);}
  if(inventoryOpen){ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(250,145,500,360);ctx.strokeStyle='#a8c48f';ctx.lineWidth=3;ctx.strokeRect(250,145,500,360);ctx.fillStyle='#d9e8ce';ctx.font='bold 23px monospace';ctx.fillText('INVENTÁRIO',285,185);ctx.font='15px monospace';const inv=['Chave: '+(player.hasKey?'SIM':'NÃO'),'Marreta: '+(player.hasTool?'SIM':'NÃO'),'Fusível: '+(player.hasFuse?'SIM':'NÃO'),'Pedras: '+player.rocks,'Bateria da lanterna: '+Math.ceil(player.flashlightBattery)+'%','Relatórios lidos: '+notes.filter(n=>n.read).length+'/'+notes.length,'Esconderijo secreto: '+(secretCache.found?'ENCONTRADO':'NÃO ENCONTRADO')];inv.forEach((v,i)=>ctx.fillText(v,290,225+i*34));ctx.font='12px monospace';ctx.fillText('Pressione I ou toque na mochila para fechar',285,480)}
  if(cameraMode){ctx.fillStyle='rgba(0,0,0,.91)';ctx.fillRect(150,90,700,470);ctx.strokeStyle='#9dbb8b';ctx.lineWidth=3;ctx.strokeRect(150,90,700,470);ctx.fillStyle='#d6e7d1';ctx.font='bold 21px monospace';ctx.fillText('CENTRAL DE MONITORAMENTO — AO VIVO',185,130);ctx.font='14px monospace';ctx.fillText('CAM 01 PORTARIA: '+(Math.hypot(monster.x-90,monster.y-80)<250?'MOVIMENTO DETECTADO':'SEM MOVIMENTO'),185,180);ctx.fillText('CAM 02 CORREDOR: '+(Math.hypot(monster.x-505,monster.y-560)<250?'PRESENÇA HOSTIL':'SEM MOVIMENTO'),185,215);ctx.fillText('CAM 03 PRODUÇÃO: '+(stage===2&&watcher.state==='chase'?'ALERTA — MOVIMENTO':'SINAL INSTÁVEL'),185,250);ctx.fillText('RASTREAMENTO: '+(monster.state==='chase'?'CRIATURA EM PERSEGUIÇÃO':monster.state==='investigate'?'INVESTIGANDO RUÍDO':'PATRULHA'),185,300);ctx.fillText('AVISO: algumas câmeras mostram imagens atrasadas.',185,365);ctx.fillText('Pressione V ou toque na câmera para fechar',185,500)}
  if(injuryFrames>0){ctx.fillStyle='rgba(130,12,12,'+(Math.min(.22,injuryFrames/1900))+')';ctx.fillRect(0,0,W,H)}
