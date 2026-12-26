@@ -630,35 +630,35 @@ function draw(){
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  scene();
- // FOV de exploração: sem círculo ao redor do jogador. Só um cone curto na direção
- // para onde ele olha; o personagem é redesenhado por cima e nunca desaparece no escuro.
- ctx.fillStyle='rgba(0,0,0,0.997)';ctx.fillRect(0,0,W,H);
+ // FOV circular: revela o ambiente ao redor do jogador, como em Among Us.
+ // Tudo fora do raio permanece preto; paredes bloqueiam a visão.
  const facing=player.facing||{x:1,y:0};
- const base=Math.atan2(facing.y,facing.x),range=205,half=.56;
+ const visionRadius=player.flashlightOn&&player.flashlightBattery>0?285:190;
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const points=[];
- for(let k=0;k<=42;k++){
-  const ang=base-half+(k/42)*(half*2);
+ const rayCount=120;
+ for(let k=0;k<rayCount;k++){
+  const ang=(k/rayCount)*Math.PI*2;
   let lastX=player.x,lastY=player.y;
-  for(let d=0;d<=range;d+=3){
+  for(let d=0;d<=visionRadius;d+=3){
    const x=player.x+Math.cos(ang)*d,y=player.y+Math.sin(ang)*d;
    if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;
    lastX=x;lastY=y;
   }
   points.push([lastX,lastY]);
  }
- ctx.save();ctx.beginPath();ctx.moveTo(player.x,player.y);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.clip();scene();ctx.restore();
- // Neblina escura suaviza a borda do cone e impede leitura antecipada do mapa.
- const fog=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,range+35);
- fog.addColorStop(0,'rgba(0,0,0,0)');fog.addColorStop(.72,'rgba(0,0,0,.12)');fog.addColorStop(1,'rgba(0,0,0,.72)');
+ ctx.save();ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+ points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.clip();
+ scene();
+ ctx.restore();
+ // Suaviza somente a borda externa do círculo de visão.
+ const fog=ctx.createRadialGradient(player.x,player.y,visionRadius*.72,player.x,player.y,visionRadius+24);
+ fog.addColorStop(0,'rgba(0,0,0,0)');
+ fog.addColorStop(.72,'rgba(0,0,0,.08)');
+ fog.addColorStop(1,'rgba(0,0,0,.82)');
  ctx.fillStyle=fog;ctx.beginPath();ctx.moveTo(player.x,player.y);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fill();
- // O jogador permanece visível mesmo quando está fora do cone.
+ // O jogador fica sempre visível no centro da área revelada.
  drawPlayer();
- // Lanterna amplia o cone para a frente, mas não cria uma esfera de luz ao redor.
- if(player.flashlightOn&&player.flashlightBattery>0){
-  const g=ctx.createRadialGradient(player.x+facing.x*95,player.y+facing.y*95,8,player.x+facing.x*95,player.y+facing.y*95,285);
-  g.addColorStop(0,'rgba(224,225,180,.19)');g.addColorStop(.55,'rgba(190,201,151,.07)');g.addColorStop(1,'rgba(180,190,140,0)');
-  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(base);ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,285,-.42,.42);ctx.closePath();ctx.fill();ctx.restore();
- }
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
  ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';
