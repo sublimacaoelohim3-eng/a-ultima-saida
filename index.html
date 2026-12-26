@@ -695,7 +695,7 @@ function draw(){
  ctx.fillStyle='#d9e9a8';ctx.beginPath();ctx.arc(mx+player.x/WORLD_W*mw,my+player.y/WORLD_H*mh,3,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='15px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
- ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='7px "Press Start 2P", monospace';
+ ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='10px "Press Start 2P", monospace';
  ctx.fillText(msgTimer>0?msg:(player.hidden?'Você está escondido. Pressione E para sair.':'E: interagir · Procure gavetas e armários.'),34,H-42);
  if(monster.state==='chase'&&Math.hypot(monster.x-player.x,monster.y-player.y)<230){ctx.fillStyle='rgba(120,12,12,.16)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ff665c';ctx.font='bold 17px monospace';ctx.fillText('RESPIRAÇÃO ATRÁS DE VOCÊ',W-260,28)}
  if(monster.state==='chase'&&clearSight(monster,player)){ctx.fillStyle='#ff665c';ctx.font='bold 18px monospace';ctx.fillText('!',monster.x-3,monster.y-35)}
