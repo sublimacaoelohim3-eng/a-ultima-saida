@@ -1,11 +1,20 @@
-# A ÚLTIMA SAÍDA — versão 0.10.2
+# A ÚLTIMA SAÍDA — Android 0.10.2
 
-## Mudança desta versão
-- A passagem para o Setor 2 agora acontece diretamente quando o jogador atravessa a porta de saída do Setor 1.
-- Removida a cutscene automática de caminhada, impacto e arrasto. Vamos deixar os ajustes visuais e de iluminação para depois.
-- O jogador começa no início do mapa do Setor 2, com o Caçador e o Vigia posicionados.
+Projeto Android que abre o jogo `index.html` localmente em uma WebView.
+O jogo mantém os controles de toque que já existem na versão HTML.
 
-## Controles
-WASD/setas: mover · Shift: correr · C: agachar · E: interagir · F: pedra · L: lanterna.
+## Gerar o APK no Android Studio
+1. Instale o Android Studio e o Android SDK (API 35).
+2. Abra esta pasta como projeto existente.
+3. Aguarde a sincronização do Gradle.
+4. Acesse **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+5. O APK de teste será gerado em `app/build/outputs/apk/debug/app-debug.apk`.
 
-Abra `index.html` no navegador ou publique os arquivos no GitHub Pages.
+## Gerar pelo GitHub
+Envie todos os arquivos deste projeto para um repositório GitHub. Abra **Actions**,
+execute o workflow **Construir APK Android** (ou faça push de uma alteração nos
+arquivos do projeto). Baixe o artefato `a-ultima-saida-apk-debug` quando a execução
+terminar.
+
+O APK debug serve para instalar e testar. Para distribuir publicamente, gere uma
+versão release assinada com uma chave própria no Android Studio.
