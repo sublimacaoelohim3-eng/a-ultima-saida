@@ -18,3 +18,7 @@ terminar.
 
 O APK debug serve para instalar e testar. Para distribuir publicamente, gere uma
 versão release assinada com uma chave própria no Android Studio.
+
+
+## Aplicativo Android
+Veja [README-ANDROID.md](README-ANDROID.md) para gerar o APK pelo GitHub Actions.

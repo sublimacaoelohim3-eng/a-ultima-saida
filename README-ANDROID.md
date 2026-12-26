@@ -1,12 +1,12 @@
-# A ÚLTIMA SAÍDA — projeto Android 0.10.2
+# A ÚLTIMA SAÍDA — Android 0.10.2
 
-Este projeto inclui o site original e um aplicativo Android que abre o jogo localmente.
+Este repositório mantém o site na raiz para o GitHub Pages e também contém o projeto Android em `app/`.
 
-## Gerar pelo GitHub
-1. Envie **todo o conteúdo desta pasta** para a raiz do repositório GitHub (incluindo a pasta oculta `.github`).
-2. Abra a aba **Actions**.
-3. Selecione **Gerar APK Android** e clique em **Run workflow**. Também inicia automaticamente ao enviar commits para `main` ou `master`.
+## Gerar APK pelo GitHub
+1. Envie todo o conteúdo deste ZIP para a raiz do repositório, mantendo a pasta oculta `.github/workflows`.
+2. Abra **Actions** e selecione **Gerar APK Android**.
+3. Clique em **Run workflow** e aguarde o processo ficar verde.
 4. Abra a execução concluída e baixe o artefato **A-ULTIMA-SAIDA-APK**.
-5. Extraia o arquivo baixado e instale `app-debug.apk` no Android.
+5. Extraia o artefato e instale `app-debug.apk` no Android.
 
-Se aparecer erro, abra a execução em Actions, selecione a etapa vermelha e envie uma captura da mensagem completa.
+O arquivo gerado é um APK debug para testes. Para distribuição pública, será necessária uma versão release assinada.
