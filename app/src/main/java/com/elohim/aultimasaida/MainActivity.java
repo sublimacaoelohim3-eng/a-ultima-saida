@@ -61,14 +61,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (gameView != null) {
-            gameView.evaluateJavascript(
-                    "if(window.gameExitToLobby){window.gameExitToLobby()}else{history.back()}",
-                    null
-            );
-        } else {
-            super.onBackPressed();
-        }
+        super.onBackPressed();
     }
 
     @Override
