@@ -1,3 +1,13 @@
-plugins {
-    id 'com.android.application' version '8.6.1' apply false
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'br.com.elohim.aultimasaida'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.elohim.aultimasaida'
+        minSdk 23
+        targetSdk 28
+        versionCode 102
+        versionName '0.10.2'
+    }
 }
