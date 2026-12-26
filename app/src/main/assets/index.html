@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>A ÚLTIMA SAÍDA — 0.9.15</title>
+<title>A ÚLTIMA SAÍDA — 0.9.16</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
 #wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
@@ -42,10 +42,10 @@ body.touch-device .actions .round:active{transform:scale(.94);background:#9fbd87
 body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
-<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.15</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.16</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.15 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.16 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -629,7 +629,7 @@ function draw(){
   });
   // Objetos do mundo desenhados dentro da câmera, para acompanharem o mapa e a neblina.
   if(barricade.active){ctx.fillStyle='#8a6846';ctx.fillRect(barricade.x,barricade.y,barricade.w,barricade.h);ctx.fillStyle='#c4a16d';ctx.fillRect(barricade.x+5,barricade.y+3,8,3);ctx.fillRect(barricade.x+35,barricade.y+3,8,3)}
-  hidingTables.forEach(t=>{ctx.fillStyle='#594b38';ctx.fillRect(t.x,t.y,t.w,t.h);ctx.fillStyle='#9a805b';ctx.fillRect(t.x+3,t.y+3,t.w-6,5);ctx.fillRect(t.x+5,t.y+t.h-5,4,8);ctx.fillRect(t.x+t.w-9,t.y+t.h-5,4,8)});
+  // Mesas de esconderijo mantidas para colisão/interação, mas sem o retângulo marrom que causava manchas na tela.
   cameraStations.forEach(cam=>{ctx.fillStyle='#536c63';ctx.fillRect(cam.x-8,cam.y-6,16,12);ctx.fillStyle='#c5d7a2';ctx.fillRect(cam.x-3,cam.y-2,6,4)});
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
