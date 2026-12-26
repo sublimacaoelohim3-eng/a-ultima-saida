@@ -19,11 +19,11 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-acti
 .pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
 .actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:end}.actions button{min-width:58px;height:40px}
 footer{color:#819187;font-size:11px;text-align:center;margin-top:10px}
-@media(max-width:650px){body{padding:7px}#mobile{display:flex}#stats{font-size:10px;gap:4px}.stat{padding:5px}}
+@media(max-width:650px){body{padding:4px;min-height:100dvh;overflow-x:hidden}#wrap{width:100%;max-width:none}header{margin-bottom:5px}#gamebox{width:100%;border-width:2px}canvas{width:100%;height:auto;max-height:calc(100dvh - 185px);object-fit:contain}#mobile{display:flex;align-items:center;gap:7px;padding:8px 0;flex-wrap:wrap}.pad{flex:0 0 auto;grid-template-columns:repeat(3,minmax(36px,46px));grid-template-rows:repeat(2,40px)}.actions{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.actions button{min-width:0;width:100%;min-height:42px;height:auto;padding:7px 4px;font-size:11px;border-radius:5px}.actions #vent{grid-column:span 2;background:#435c49;border-color:#91ad83}.pad button{border-radius:6px;font-size:18px}#stats{font-size:10px;gap:4px}.stat{padding:5px}}@media(min-width:651px){#mobile{display:none}}button{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 </style></head><body><div id="wrap">
 <header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.8</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1000" height="650"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Você acordou em uma fábrica abandonada.</p><p>Explore a fábrica em pixel art. Pedras, pilhas, chave, marreta e fusível estão nas gavetas. Leia bilhetes e procure um esconderijo secreto. Use F para lançar pedras, L para ligar a lanterna, C+E para atravessar dutos. Ligue o gerador com o fusível e use a chave na saída, ou quebre a porta com a marreta.</p><p id="hint">WASD / SETAS: mover · SHIFT: correr · C: agachar · E: interagir · F: pedra · L: lanterna</p><button id="start">ENTRAR NA FÁBRICA</button></div></div></div>
-<div id="mobile"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div class="actions"><button data-hold="Shift">CORRER</button><button data-hold="C">AGACHAR (C)</button><button id="interact">USAR / E</button><button id="throw">PEDRA / F</button><button id="flashlight">LANTERNA / L</button></div></div>
+<div id="mobile"><div class="pad"><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div class="actions"><button data-hold="Shift" aria-label="Correr">🏃 CORRER</button><button data-hold="C" aria-label="Agachar">⬇ AGACHAR</button><button id="vent" aria-label="Entrar pelo duto">▤ ENTRAR NO DUTO</button><button id="interact">USAR / E</button><button id="throw">PEDRA / F</button><button id="flashlight">LANTERNA / L</button></div></div>
 <footer>v0.9.5 · Explore, leia pistas e desconfie dos armários repetidos. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
@@ -95,6 +95,20 @@ function throwStone(){
  player.noise=0;
  say('CRAAASH! A pedra bateu com força. A criatura disparou para investigar! '+player.rocks+' pedra(s) restante(s).');
  if(audioCtx)stoneImpactSound();
+}
+function enterVent(){
+ if(!running||gameOver||won)return;
+ if(player.hidden){say('Saia do armário antes de entrar no duto.');return;}
+ for(let i=0;i<vents.length;i++){
+  if(near(player,vents[i],42)){
+   const target=vents[vents[i].to];
+   player.x=target.x;player.y=target.y;player.noise=0;
+   player.facing={x:1,y:0};
+   say('Você entrou pelo duto e atravessou a ventilação.');
+   return;
+  }
+ }
+ say('Chegue perto de uma entrada de duto para usá-la.');
 }
 function interact(){
  if(!running||gameOver||won)return;
@@ -229,7 +243,7 @@ function eerieSound(){
   osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+1.6);
  }catch(e){}
 }
-document.getElementById('interact').onclick=interact;document.getElementById('start').onclick=()=>{overlay.style.display='none';running=true;startAmbience()};
+document.getElementById('interact').onclick=interact;document.getElementById('vent').onclick=enterVent;document.getElementById('start').onclick=()=>{overlay.style.display='none';running=true;startAmbience()};
 function gridBlocked(gx,gy){
  const cell=20,x=gx*cell+cell/2,y=gy*cell+cell/2;
  if(x<30||x>W-30||y<30||y>H-30)return true;
