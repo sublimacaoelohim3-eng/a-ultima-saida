@@ -89,22 +89,36 @@ function update(){
 }
 function end(t,b){overlay.style.display='flex';document.getElementById('panel').innerHTML='<h2>'+t+'</h2><p>'+b+'</p><button onclick="location.reload()">JOGAR NOVAMENTE</button>'}
 function draw(){
- ctx.fillStyle='#111a14';ctx.fillRect(0,0,W,H);
- for(let y=22;y<498;y+=32)for(let x=22;x<778;x+=32){ctx.fillStyle=((x/32+y/32)%2<1)?'#1b281f':'#202c23';ctx.fillRect(x,y,31,31);ctx.strokeStyle='#29372d';ctx.strokeRect(x,y,31,31)}
- walls.forEach(b=>{ctx.fillStyle='#647064';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#344137';ctx.fillRect(b.x+3,b.y+3,Math.max(0,b.w-6),Math.max(0,b.h-6))});
- [[75,180],[235,245],[455,245],[635,100],[625,345]].forEach(([x,y])=>{ctx.fillStyle='#344239';ctx.fillRect(x,y,48,42);ctx.fillStyle='#657366';ctx.fillRect(x+5,y+5,38,7);ctx.fillStyle='#111';ctx.fillRect(x+10,y+19,28,17)});
- lockers.forEach(l=>{ctx.fillStyle='#68765f';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle='#253329';ctx.fillRect(l.x+5,l.y+5,l.w-10,l.h-10);ctx.fillStyle='#b9c68d';ctx.fillRect(l.x+l.w-9,l.y+20,3,5);if(l.open){ctx.fillStyle='#8b9b7a';ctx.fillRect(l.x-10,l.y+5,10,l.h-10)}});
- drawers.forEach(d=>{ctx.fillStyle='#6d5840';ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle='#30281f';ctx.fillRect(d.x+4,d.y+4,d.w-8,d.h-8);ctx.fillStyle='#bca77b';ctx.fillRect(d.x+18,d.y+13,12,4);if(d.open){ctx.fillStyle='#9b8058';ctx.fillRect(d.x+4,d.y+24,d.w-8,13);ctx.fillStyle='#e3ce8d';ctx.fillRect(d.x+20,d.y+28,8,3)}});
- ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);ctx.fillStyle='#d2b36d';ctx.fillRect(door.x+4,door.y+38,4,5);
- // Monster and player are drawn before darkness, so the fog hides both outside visibility.
- ctx.fillStyle='#171013';ctx.beginPath();ctx.arc(monster.x,monster.y,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff5b50';ctx.fillRect(monster.x-6,monster.y-3,4,3);ctx.fillRect(monster.x+3,monster.y-3,4,3);
- ctx.fillStyle=player.hidden?'#60745a':'#bdd39d';ctx.fillRect(player.x-7,player.y-8,14,16);ctx.fillStyle='#293a2c';ctx.fillRect(player.x-5,player.y-12,10,6);ctx.fillStyle='#101';ctx.fillRect(player.x-4,player.y-2,3,3);ctx.fillRect(player.x+2,player.y-2,3,3);
- // Dark fog + local field of view; walls block the light by clipping visibility rays.
- ctx.save();ctx.fillStyle='rgba(0,0,0,.985)';ctx.fillRect(0,0,W,H);const rays=[];
- for(let a=0;a<Math.PI*2;a+=Math.PI/90){let dx=Math.cos(a),dy=Math.sin(a),lastX=player.x,lastY=player.y;for(let r=0;r<245;r+=3){let x=player.x+dx*r,y=player.y+dy*r;if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;lastX=x;lastY=y}rays.push([lastX,lastY])}
- ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.moveTo(player.x,player.y);rays.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fill();ctx.restore();
- ctx.fillStyle='#050907e8';ctx.fillRect(22,454,756,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';ctx.fillText(msgTimer>0?msg:(player.hidden?'Você está escondido. Pressione E para sair.':'E: interagir · Procure gavetas e armários.'),34,476);
- if(monster.state==='chase'){ctx.fillStyle='#ff665c';ctx.font='bold 13px monospace';ctx.fillText('!',monster.x-3,monster.y-20)}
+ function scene(){
+  ctx.fillStyle='#111a14';ctx.fillRect(0,0,W,H);
+  for(let y=22;y<498;y+=32)for(let x=22;x<778;x+=32){ctx.fillStyle=((x/32+y/32)%2<1)?'#1b281f':'#202c23';ctx.fillRect(x,y,31,31);ctx.strokeStyle='#29372d';ctx.strokeRect(x,y,31,31)}
+  walls.forEach(b=>{ctx.fillStyle='#647064';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#344137';ctx.fillRect(b.x+3,b.y+3,Math.max(0,b.w-6),Math.max(0,b.h-6))});
+  [[75,180],[235,245],[455,245],[635,100],[625,345]].forEach(([x,y])=>{ctx.fillStyle='#344239';ctx.fillRect(x,y,48,42);ctx.fillStyle='#657366';ctx.fillRect(x+5,y+5,38,7);ctx.fillStyle='#111';ctx.fillRect(x+10,y+19,28,17)});
+  lockers.forEach(l=>{ctx.fillStyle='#68765f';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle='#253329';ctx.fillRect(l.x+5,l.y+5,l.w-10,l.h-10);ctx.fillStyle='#b9c68d';ctx.fillRect(l.x+l.w-9,l.y+20,3,5);if(l.open){ctx.fillStyle='#8b9b7a';ctx.fillRect(l.x-10,l.y+5,10,l.h-10)}});
+  drawers.forEach(d=>{ctx.fillStyle='#6d5840';ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle='#30281f';ctx.fillRect(d.x+4,d.y+4,d.w-8,d.h-8);ctx.fillStyle='#bca77b';ctx.fillRect(d.x+18,d.y+13,12,4);if(d.open){ctx.fillStyle='#9b8058';ctx.fillRect(d.x+4,d.y+24,d.w-8,13);ctx.fillStyle='#e3ce8d';ctx.fillRect(d.x+20,d.y+28,8,3)}});
+  ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);ctx.fillStyle='#d2b36d';ctx.fillRect(door.x+4,door.y+38,4,5);
+  // Monstro e personagem
+  ctx.fillStyle='#171013';ctx.beginPath();ctx.arc(monster.x,monster.y,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff5b50';ctx.fillRect(monster.x-6,monster.y-3,4,3);ctx.fillRect(monster.x+3,monster.y-3,4,3);
+  ctx.fillStyle=player.hidden?'#60745a':'#bdd39d';ctx.fillRect(player.x-7,player.y-8,14,16);ctx.fillStyle='#293a2c';ctx.fillRect(player.x-5,player.y-12,10,6);ctx.fillStyle='#101';ctx.fillRect(player.x-4,player.y-2,3,3);ctx.fillRect(player.x+2,player.y-2,3,3);
+ }
+ // Desenha o cenário, cobre tudo com escuridão e redesenha apenas dentro do campo de visão.
+ scene();
+ ctx.fillStyle='rgba(0,0,0,0.985)';ctx.fillRect(0,0,W,H);
+ const rays=[];
+ for(let a=0;a<Math.PI*2;a+=Math.PI/180){
+  const dx=Math.cos(a),dy=Math.sin(a);let lastX=player.x,lastY=player.y;
+  for(let r=0;r<=250;r+=2){
+   const x=player.x+dx*r,y=player.y+dy*r;
+   if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;
+   lastX=x;lastY=y;
+  }
+  rays.push([lastX,lastY]);
+ }
+ ctx.save();ctx.beginPath();ctx.moveTo(player.x,player.y);rays.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.closePath();ctx.clip();scene();ctx.restore();
+ // HUD sempre visível
+ ctx.fillStyle='#050907e8';ctx.fillRect(22,454,756,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';
+ ctx.fillText(msgTimer>0?msg:(player.hidden?'Você está escondido. Pressione E para sair.':'E: interagir · Procure gavetas e armários.'),34,476);
+ if(monster.state==='chase'&&clearSight(monster,player)){ctx.fillStyle='#ff665c';ctx.font='bold 13px monospace';ctx.fillText('!',monster.x-3,monster.y-20)}
 }
 let prev=0;function loop(t){if(t-prev>15){update();draw();prev=t}requestAnimationFrame(loop)}draw();requestAnimationFrame(loop);
 })();
