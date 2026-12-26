@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>A ÚLTIMA SAÍDA — 0.9.13</title>
+<title>A ÚLTIMA SAÍDA — 0.9.14</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e5eee5;font-family:monospace;display:flex;justify-content:center;padding:12px}
 #wrap{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
@@ -42,10 +42,10 @@ body.touch-device .actions .round:active{transform:scale(.94);background:#9fbd87
 body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
-<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.13</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
+<header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.14</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.13 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.14 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -598,8 +598,8 @@ function draw(){
   if(apparition){ctx.globalAlpha=Math.min(.8,apparition.timer/16);ctx.fillStyle='#07080a';ctx.fillRect(apparition.x-8,apparition.y-22,16,30);ctx.fillStyle='#d85c54';ctx.fillRect(apparition.x-5,apparition.y-16,3,2);ctx.fillRect(apparition.x+3,apparition.y-16,3,2);ctx.globalAlpha=1;}
   if(decoy){ctx.fillStyle='#0b0d0b';ctx.beginPath();ctx.ellipse(decoy.x,decoy.y+3,7,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8b9180';ctx.fillRect(decoy.x-4,decoy.y-4,8,6);ctx.fillStyle='#b7c0a0';ctx.fillRect(decoy.x-2,decoy.y-4,3,2)}
   if(stage===1)lockers.forEach(l=>{ctx.fillStyle='#68765f';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle='#253329';ctx.fillRect(l.x+5,l.y+5,l.w-10,l.h-10);ctx.fillStyle='#b9c68d';ctx.fillRect(l.x+l.w-9,l.y+20,3,5);ctx.fillStyle='#9ba78c';ctx.fillRect(l.x+8,l.y+8,2,2);ctx.fillRect(l.x+l.w-13,l.y+8,2,2);if(l.open){ctx.fillStyle='#8b9b7a';ctx.fillRect(l.x-10,l.y+5,10,l.h-10)}if(l.suspicion>=2){ctx.fillStyle='#bd6559';ctx.fillRect(l.x+13,l.y+17,3,2);ctx.fillRect(l.x+25,l.y+17,3,2)}});
-  lootChests.forEach(ch=>{ctx.fillStyle=ch.opened?'#4b4638':'#79552e';ctx.fillRect(ch.x-17,ch.y-12,34,24);ctx.fillStyle=ch.opened?'#262820':'#b18a4e';ctx.fillRect(ch.x-17,ch.y-12,34,7);ctx.fillStyle='#d8bd7b';ctx.fillRect(ch.x-3,ch.y-4,6,5);if(!ch.opened){ctx.fillStyle='#d7c08b';ctx.fillRect(ch.x-2,ch.y-9,4,3)}});
-  if(stage===1)drawers.forEach(d=>{ctx.fillStyle='#6d5840';ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle='#30281f';ctx.fillRect(d.x+4,d.y+4,d.w-8,d.h-8);ctx.fillStyle='#bca77b';ctx.fillRect(d.x+18,d.y+13,12,4);ctx.fillStyle='#927b5b';ctx.fillRect(d.x+5,d.y+5,3,2);ctx.fillRect(d.x+d.w-8,d.y+5,3,2);if(d.open){ctx.fillStyle='#9b8058';ctx.fillRect(d.x+4,d.y+24,d.w-8,13);ctx.fillStyle=d.item==='stone'?'#aab09a':d.item==='key'?'#e3ce8d':d.item==='fuse'?'#d5a95b':'#b8c99a';ctx.fillRect(d.x+20,d.y+28,8,3)}});
+  // Baús e gavetas permanecem interativos, mas não são desenhados: o jogador precisa procurá-los no escuro.
+  // Gavetas ocultas visualmente; continuam podendo ser encontradas e abertas por proximidade.
   if(stage===1){ctx.fillStyle=door.open?'#2d4b32':'#80583a';ctx.fillRect(door.x,door.y,door.w,door.h);
   ctx.fillStyle='#17251a';ctx.fillRect(door.x-10,door.y-23,44,18);
   ctx.fillStyle=door.open?'#9be39a':'#b8d68a';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',door.x-7,door.y-10);
