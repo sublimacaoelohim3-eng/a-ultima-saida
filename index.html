@@ -630,34 +630,23 @@ function draw(){
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  scene();
- // FOV circular: revela o ambiente ao redor do jogador, como em Among Us.
- // Tudo fora do raio permanece preto; paredes bloqueiam a visão.
- const facing=player.facing||{x:1,y:0};
- const visionRadius=player.flashlightOn&&player.flashlightBattery>0?285:190;
+ // FOV de proximidade: círculo estável centrado no jogador, como em Among Us.
+ // A câmera de visão acompanha o jogador; o mapa distante fica completamente oculto.
+ const visionRadius=player.flashlightOn&&player.flashlightBattery>0?245:155;
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- const points=[];
- const rayCount=120;
- for(let k=0;k<rayCount;k++){
-  const ang=(k/rayCount)*Math.PI*2;
-  let lastX=player.x,lastY=player.y;
-  for(let d=0;d<=visionRadius;d+=3){
-   const x=player.x+Math.cos(ang)*d,y=player.y+Math.sin(ang)*d;
-   if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;
-   lastX=x;lastY=y;
-  }
-  points.push([lastX,lastY]);
- }
- ctx.save();ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
- points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.clip();
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(player.x,player.y,visionRadius,0,Math.PI*2);
+ ctx.clip();
  scene();
  ctx.restore();
- // Suaviza somente a borda externa do círculo de visão.
- const fog=ctx.createRadialGradient(player.x,player.y,visionRadius*.72,player.x,player.y,visionRadius+24);
+ // Escurecimento suave apenas na borda do círculo, sem recortes causados por paredes.
+ const fog=ctx.createRadialGradient(player.x,player.y,visionRadius*.78,player.x,player.y,visionRadius+12);
  fog.addColorStop(0,'rgba(0,0,0,0)');
- fog.addColorStop(.72,'rgba(0,0,0,.08)');
- fog.addColorStop(1,'rgba(0,0,0,.82)');
- ctx.fillStyle=fog;ctx.beginPath();ctx.moveTo(player.x,player.y);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fill();
- // O jogador fica sempre visível no centro da área revelada.
+ fog.addColorStop(.78,'rgba(0,0,0,.04)');
+ fog.addColorStop(1,'rgba(0,0,0,.92)');
+ ctx.fillStyle=fog;
+ ctx.beginPath();ctx.arc(player.x,player.y,visionRadius+12,0,Math.PI*2);ctx.fill();
  drawPlayer();
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
