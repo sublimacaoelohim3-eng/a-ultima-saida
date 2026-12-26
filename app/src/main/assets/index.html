@@ -43,7 +43,7 @@ body.touch-device #overlay{z-index:6}
 @media(orientation:landscape) and (max-height:500px){body.touch-device #joystick{width:112px;height:112px;left:14px;bottom:12px}body.touch-device #joy-knob{left:32px;top:32px;width:44px;height:44px}body.touch-device .actions{grid-template-columns:repeat(4,43px);grid-template-rows:repeat(2,43px);gap:4px;right:10px;bottom:10px}body.touch-device .actions .round{width:43px;height:43px;font-size:15px}body.touch-device .actions .round.main{width:48px;height:48px}}
 </style></head><body><div id="wrap">
 <header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.8</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
-<div id="gamebox"><canvas id="game" width="1000" height="650"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Você acordou em uma fábrica abandonada.</p><p>Explore a fábrica em pixel art. Pedras, pilhas, chave, marreta e fusível estão nas gavetas. Leia bilhetes e procure um esconderijo secreto. Use F para lançar pedras, L para ligar a lanterna, C+E para atravessar dutos. Ligue o gerador com o fusível e use a chave na saída, ou quebre a porta com a marreta.</p><p id="hint">WASD / SETAS: mover · SHIFT: correr · C: agachar · E: interagir · F: pedra · L: lanterna</p><button id="start">ENTRAR NA FÁBRICA</button></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button></div></div></div>
+<div id="gamebox"><canvas id="game" width="1000" height="650"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Você acordou em uma fábrica abandonada.</p><p>Explore a fábrica em pixel art. Pedras, pilhas, chave, marreta e fusível estão nas gavetas. Leia bilhetes e procure um esconderijo secreto. Use F para lançar pedras, L para ligar a lanterna, C+E para atravessar dutos. Ligue o gerador com o fusível e use a chave na saída, ou quebre a porta com a marreta.</p><p id="hint">WASD / SETAS: mover · SHIFT: correr · C: agachar · E: interagir · F: pedra · L: lanterna</p><button id="start">ENTRAR NA FÁBRICA</button></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
 <footer>v0.9.5 · Explore, leia pistas e desconfie dos armários repetidos. Algo aprende seus hábitos.</footer></div>
 <script>
@@ -103,6 +103,8 @@ let barricade={x:510,y:590,w:58,h:12,active:false};
 function say(t,n=180){msg=t;msgTimer=n}
 function toggleInventory(){inventoryOpen=!inventoryOpen;cameraMode=false;say(inventoryOpen?'Inventário aberto.':'Inventário fechado.',70)}
 function toggleCameras(){if(!running)return;cameraMode=!cameraMode;inventoryOpen=false;say(cameraMode?'Monitoramento de segurança ativado.':'Monitoramento encerrado.',70)}
+function applyPreset(name){if(!ownedPresets.includes(name)){say('Preset indisponível.');return}currentPreset=name;const kit=presetKits[name];player.flashlightBattery=Math.min(100,player.flashlightBattery+kit.battery);player.rocks+=kit.rocks;coins+=kit.coins;say('Preset '+name+' equipado! Suprimentos recebidos.',150)}
+function cyclePreset(){const i=ownedPresets.indexOf(currentPreset);applyPreset(ownedPresets[(i+1)%ownedPresets.length])}
 function useNeutralizer(){if(!running||gameOver||won)return;if(neutralizerCooldown>0){say('O neutralizador está recarregando.');return}if(neutralizerCharges<=0){say('Você não tem cargas do neutralizador. Procure nos baús.');return}if(player.hidden){say('Saia do esconderijo para usar o neutralizador.');return}let target=null;if(Math.hypot(player.x-monster.x,player.y-monster.y)<260)target=monster;else if(stage>=2&&Math.hypot(player.x-watcher.x,player.y-watcher.y)<230)target=watcher;if(!target){say('Nenhuma criatura no alcance do pulso.');return}if(!clearSight(player,target)){say('O pulso não atravessa paredes.');return}if(target===monster){monsterStun=360;monster.state='search';monster.alert=0;monster.target=null}else watcherStun=300;neutralizerCharges--;neutralizerCooldown=600;say('PULSO! A criatura foi neutralizada temporariamente. Cargas: '+neutralizerCharges,180)}
 function hit(x,y,r,b){return x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h}
 function blocked(x,y){return walls.some(b=>hit(x,y,8,b))||(stage===1&&!door.open&&hit(x,y,8,door))}
@@ -199,7 +201,7 @@ function down(code){return heldCodes.has(code)}
 document.addEventListener('keydown',e=>{
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  heldCodes.add(e.code);
- if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyF'&&!e.repeat)throwStone();if(e.code==='KeyI'&&!e.repeat)toggleInventory();if(e.code==='KeyV'&&!e.repeat)toggleCameras();if(e.code==='KeyQ'&&!e.repeat)useNeutralizer();if(e.code==='KeyL'&&!e.repeat){player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.');}
+ if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyF'&&!e.repeat)throwStone();if(e.code==='KeyI'&&!e.repeat)toggleInventory();if(e.code==='KeyV'&&!e.repeat)toggleCameras();if(e.code==='KeyQ'&&!e.repeat)useNeutralizer();if(e.code==='KeyP'&&!e.repeat)cyclePreset();if(e.code==='KeyL'&&!e.repeat){player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.');}
 });
 document.addEventListener('keyup',e=>heldCodes.delete(e.code));
 window.addEventListener('blur',clearControls);window.addEventListener('pagehide',clearControls);
@@ -223,7 +225,7 @@ joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preve
 document.getElementById('interact').addEventListener('click',interact);
 document.getElementById('throw').addEventListener('click',throwStone);
 document.getElementById('flashlight').addEventListener('click',()=>{player.flashlightOn=!player.flashlightOn&&player.flashlightBattery>0;say(player.flashlightOn?'Lanterna ligada.':'Lanterna desligada.')});
-document.getElementById('inventory').addEventListener('click',toggleInventory);document.getElementById('cameras').addEventListener('click',toggleCameras);document.getElementById('weapon').addEventListener('click',useNeutralizer);
+document.getElementById('inventory').addEventListener('click',toggleInventory);document.getElementById('cameras').addEventListener('click',toggleCameras);document.getElementById('weapon').addEventListener('click',useNeutralizer);document.getElementById('preset').addEventListener('click',cyclePreset);
 
 
 let audioCtx=null,ambientGain=null,nextAmbientAt=0,musicStep=0;
@@ -246,19 +248,19 @@ function machineSound(){
   osc.frequency.linearRampToValueAtTime(54+Math.random()*18,t+.45);
   osc.frequency.linearRampToValueAtTime(34+Math.random()*10,t+2.1);
   filter.type='lowpass';filter.frequency.value=145;
-  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.035,t+.18);gain.gain.setValueAtTime(.035,t+1.5);gain.gain.exponentialRampToValueAtTime(.0001,t+2.6);
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.012,t+.18);gain.gain.setValueAtTime(.035,t+1.5);gain.gain.exponentialRampToValueAtTime(.0001,t+2.6);
   osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+2.7);
   // Pancada metálica curta, como uma tubulação ou prensa trabalhando ao longe.
   const clang=audioCtx.createOscillator(),cg=audioCtx.createGain(),cf=audioCtx.createBiquadFilter();
   clang.type='triangle';clang.frequency.setValueAtTime(260+Math.random()*180,t+.12);
   clang.frequency.exponentialRampToValueAtTime(72,t+.85);
   cf.type='bandpass';cf.frequency.value=430;cf.Q.value=1.3;
-  cg.gain.setValueAtTime(.0001,t+.12);cg.gain.exponentialRampToValueAtTime(.028,t+.16);cg.gain.exponentialRampToValueAtTime(.0001,t+1.05);
+  cg.gain.setValueAtTime(.0001,t+.12);cg.gain.exponentialRampToValueAtTime(.009,t+.16);cg.gain.exponentialRampToValueAtTime(.0001,t+1.05);
   clang.connect(cf);cf.connect(cg);cg.connect(audioCtx.destination);clang.start(t+.12);clang.stop(t+1.1);
  }catch(e){}
 }
 function hammerSound(){
- if(!audioCtx)return;try{const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='square';o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(38,t+.48);f.type='lowpass';f.frequency.value=520;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.30,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.78);}catch(e){}
+ if(!audioCtx)return;try{const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='square';o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(38,t+.48);f.type='lowpass';f.frequency.value=520;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.08,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.78);}catch(e){}
 }
 function stoneImpactSound(){
  if(!audioCtx)return;
@@ -268,10 +270,10 @@ function stoneImpactSound(){
   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
   osc.type='triangle';osc.frequency.setValueAtTime(190,t);osc.frequency.exponentialRampToValueAtTime(42,t+.32);
   filter.type='lowpass';filter.frequency.value=720;
-  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.22,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.62);
+  gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.07,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.62);
   osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+.65);
   const echo=audioCtx.createOscillator(),eg=audioCtx.createGain();echo.type='square';echo.frequency.setValueAtTime(740,t+.025);echo.frequency.exponentialRampToValueAtTime(130,t+.2);
-  eg.gain.setValueAtTime(.0001,t+.025);eg.gain.linearRampToValueAtTime(.075,t+.04);eg.gain.exponentialRampToValueAtTime(.0001,t+.24);
+  eg.gain.setValueAtTime(.0001,t+.025);eg.gain.linearRampToValueAtTime(.025,t+.04);eg.gain.exponentialRampToValueAtTime(.0001,t+.24);
   echo.connect(eg);eg.connect(audioCtx.destination);echo.start(t+.025);echo.stop(t+.26);
  }catch(e){}
 }
@@ -370,7 +372,8 @@ function update(){
  const vx=player.x-monster.x,vy=player.y-monster.y,dist=Math.hypot(vx,vy)||1;
  const dot=(vx/dist)*monster.face.x+(vy/dist)*monster.face.y;
  const visionRange=crouch?118:255;
- const sees=!player.hidden&&dist<visionRange&&dot>-0.18&&clearSight(monster,player);
+ const sees=!player.hidden&&dist<visionRange&&dot>-0.18&&clearSight(monster,player)&&monsterStun<=0;
+ if(monsterStun>0){monsterStun--;monster.state='stunned';monster.alert=0;}else if(monster.state==='stunned')monster.state='guard';
  const hears=!player.hidden&&player.noise>0&&dist<(player.noise>=80?330:player.noise>=10?105:0);
  if(decoy&&decoy.timer>0){
   decoy.timer--;
@@ -722,7 +725,7 @@ function draw(){
  hidingTables.forEach(t=>{ctx.fillStyle='#594b38';ctx.fillRect(t.x,t.y,t.w,t.h);ctx.fillStyle='#9a805b';ctx.fillRect(t.x+3,t.y+3,t.w-6,5);ctx.fillRect(t.x+5,t.y+t.h-5,4,8);ctx.fillRect(t.x+t.w-9,t.y+t.h-5,4,8)});
  cameraStations.forEach(cam=>{ctx.fillStyle='#536c63';ctx.fillRect(cam.x-8,cam.y-6,16,12);ctx.fillStyle='#c5d7a2';ctx.fillRect(cam.x-3,cam.y-2,6,4)});
  if(stage>=2){const sectorNames=['','','ALA DE PRODUÇÃO','LABORATÓRIO','SUBSOLO','SEGURANÇA','EXPERIMENTOS','ORIGEM DA CRIATURA'];ctx.fillStyle='rgba(10,5,14,.65)';ctx.fillRect(0,0,W,22);ctx.fillStyle='#d6a8d9';ctx.font='bold 12px monospace';ctx.fillText('SETOR '+stage+' — '+sectorNames[stage]+' · ENCONTRE A SAÍDA',28,15);ctx.fillStyle='#8d9b82';ctx.fillRect(975,270,7,110);ctx.fillStyle='#c8d6a0';ctx.font='bold 10px monospace';ctx.fillText('SAÍDA',925,260);}
- if(inventoryOpen){ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(250,145,500,360);ctx.strokeStyle='#a8c48f';ctx.lineWidth=3;ctx.strokeRect(250,145,500,360);ctx.fillStyle='#d9e8ce';ctx.font='bold 23px monospace';ctx.fillText('INVENTÁRIO',285,185);ctx.font='15px monospace';const inv=['Chave: '+(player.hasKey?'SIM':'NÃO'),'Marreta: '+(player.hasTool?'SIM':'NÃO'),'Fusível: '+(player.hasFuse?'SIM':'NÃO'),'Pedras: '+player.rocks,'Pulso neutralizador: '+neutralizerCharges,'Moedas: '+coins,'Bateria: '+Math.ceil(player.flashlightBattery)+'%','Preset equipado: '+currentPreset,'Presets encontrados: '+ownedPresets.join(', ')];inv.forEach((v,i)=>ctx.fillText(v,290,225+i*34));ctx.font='12px monospace';ctx.fillText('Pressione I ou toque na mochila para fechar',285,480)}
+ if(inventoryOpen){ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(250,145,500,360);ctx.strokeStyle='#a8c48f';ctx.lineWidth=3;ctx.strokeRect(250,145,500,360);ctx.fillStyle='#d9e8ce';ctx.font='bold 23px monospace';ctx.fillText('INVENTÁRIO',285,185);ctx.font='15px monospace';const inv=['Chave: '+(player.hasKey?'SIM':'NÃO'),'Marreta: '+(player.hasTool?'SIM':'NÃO'),'Fusível: '+(player.hasFuse?'SIM':'NÃO'),'Pedras: '+player.rocks,'Pulso neutralizador: '+neutralizerCharges,'Moedas: '+coins,'Bateria: '+Math.ceil(player.flashlightBattery)+'%','Preset equipado: '+currentPreset,'Presets encontrados: '+ownedPresets.join(', ')];inv.forEach((v,i)=>ctx.fillText(v,290,225+i*34));ctx.font='12px monospace';ctx.fillText('I fecha | P ou 🧰 troca o preset',285,480)}
  if(cameraMode){ctx.fillStyle='rgba(0,0,0,.91)';ctx.fillRect(150,90,700,470);ctx.strokeStyle='#9dbb8b';ctx.lineWidth=3;ctx.strokeRect(150,90,700,470);ctx.fillStyle='#d6e7d1';ctx.font='bold 21px monospace';ctx.fillText('CENTRAL DE MONITORAMENTO — AO VIVO',185,130);ctx.font='14px monospace';ctx.fillText('CAM 01 PORTARIA: '+(Math.hypot(monster.x-90,monster.y-80)<250?'MOVIMENTO DETECTADO':'SEM MOVIMENTO'),185,180);ctx.fillText('CAM 02 CORREDOR: '+(Math.hypot(monster.x-505,monster.y-560)<250?'PRESENÇA HOSTIL':'SEM MOVIMENTO'),185,215);ctx.fillText('CAM 03 PRODUÇÃO: '+(stage===2&&watcher.state==='chase'?'ALERTA — MOVIMENTO':'SINAL INSTÁVEL'),185,250);ctx.fillText('RASTREAMENTO: '+(monster.state==='chase'?'CRIATURA EM PERSEGUIÇÃO':monster.state==='investigate'?'INVESTIGANDO RUÍDO':'PATRULHA'),185,300);ctx.fillText('AVISO: algumas câmeras mostram imagens atrasadas.',185,365);ctx.fillText('Pressione V ou toque na câmera para fechar',185,500)}
  if(injuryFrames>0){ctx.fillStyle='rgba(130,12,12,'+(Math.min(.22,injuryFrames/1900))+')';ctx.fillRect(0,0,W,H)}
  if(stageBanner>0){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(280,265,440,72);ctx.fillStyle='#f0d8ee';ctx.font='bold 23px monospace';ctx.fillText('A FÁBRICA NÃO TERMINA AQUI',315,308);}
