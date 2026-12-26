@@ -68,7 +68,7 @@ function countItem(id){return inventorySlots.reduce((n,s)=>n+(s.id===id?s.count:
 function hasItems(cost){return Object.entries(cost).every(([id,n])=>countItem(id)>=n)}
 function craftHammer(){const cost={wood:2,scrap:2,metal:1,rope:1};if(player.hasTool){say('Você já fabricou a marreta.');return}if(!hasItems(cost)){say('Faltam materiais: 2 madeiras, 2 sucatas, 1 metal e 1 corda.');return}Object.entries(cost).forEach(([id,n])=>removeItem(id,n));player.hasTool=true;addItem('hammer');say('MARRETA FABRICADA! Agora você pode quebrar a barreira de madeira.')}
 const presetKits={Explorador:{battery:15,rocks:1,coins:4},Silencioso:{battery:5,rocks:2,coins:2},Sobrevivente:{battery:25,rocks:0,coins:3},Engenheiro:{battery:10,rocks:1,coins:5}};
-const lootChests=[{x:345,y:520,opened:false,kind:'militar'},{x:790,y:550,opened:false,kind:'suprimentos'},{x:555,y:85,opened:false,kind:'laboratorio'},{x:925,y:365,opened:false,kind:'secreto'}];
+const lootChests=[{x:345,y:520,opened:false,kind:'militar'},{x:790,y:550,opened:false,kind:'suprimentos'},{x:555,y:85,opened:false,kind:'laboratorio'},{x:925,y:365,opened:false,kind:'secreto'},{x:90,y:470,opened:false,kind:'arquivo'},{x:245,y:285,opened:false,kind:'ferramentas'},{x:430,y:430,opened:false,kind:'manutencao'},{x:650,y:560,opened:false,kind:'deposito'},{x:710,y:270,opened:false,kind:'medico'},{x:900,y:590,opened:false,kind:'abandonado'},{x:610,y:220,opened:false,kind:'seguranca'},{x:300,y:70,opened:false,kind:'pesquisa'}];
 let monster={x:910,y:326,state:'guard',target:null,alert:0,face:{x:1,y:-0.12}};
 let door={x:970,y:280,w:8,h:82,open:false,hits:0};
 const padlocks=[{code:'417',open:false},{code:'826',open:false},{code:'305',open:false}];let woodBarrierBroken=false;
@@ -106,7 +106,7 @@ const drawers=[
 {x:190,y:90,w:48,h:34,open:false,item:'wood'},
 {x:520,y:90,w:48,h:34,open:false,item:'scrap'}
 ];
-const items=[];let checkpoint={x:82,y:82},msg='A criatura está guardando a saída. Encontre-a para localizar a porta.',msgTimer=240;
+const items=[];const exploredCells=new Set();const EXPLORE_CELL=55;function revealAroundPlayer(){const range=230;const minX=Math.floor((player.x-range)/EXPLORE_CELL),maxX=Math.floor((player.x+range)/EXPLORE_CELL),minY=Math.floor((player.y-range)/EXPLORE_CELL),maxY=Math.floor((player.y+range)/EXPLORE_CELL);for(let gy=minY;gy<=maxY;gy++)for(let gx=minX;gx<=maxX;gx++){const cx=(gx+.5)*EXPLORE_CELL,cy=(gy+.5)*EXPLORE_CELL;if(Math.hypot(cx-player.x,cy-player.y)<=range)exploredCells.add(gx+','+gy)}}let checkpoint={x:82,y:82},msg='A criatura está guardando a saída. Encontre-a para localizar a porta.',msgTimer=240;
 let aiFrame=0,monsterPath=[],monsterWaypoint=null,decoy=null;
 const vents=[{x:300,y:565,label:'Duto A',to:1},{x:700,y:80,label:'Duto B',to:0}];
 const generator={x:730,y:175,w:38,h:34,on:false};
@@ -197,7 +197,7 @@ function interact(){
  for(const l of lockers)if(near(player,{x:l.x+l.w/2,y:l.y+l.h/2},48)){l.open=true;player.hidden=true;hiddenLocker=l;lockerVisitCount++;l.suspicion=(l.suspicion||0)+1;player.noise=0;say(l.suspicion>=2?'Você voltou ao mesmo armário... talvez a criatura tenha percebido.':'Você se escondeu no armário. Pressione E para sair.');return}
  for(const n of notes)if(!n.read&&near(player,n,34)){n.read=true;say(n.text,260);return}
  if(!secretCache.found&&near(player,secretCache,38)){secretCache.found=true;player.rocks+=2;player.flashlightBattery=Math.min(100,player.flashlightBattery+25);say('Você encontrou um esconderijo secreto: 2 pedras e uma pilha!');return}
- for(const chest of lootChests)if(!chest.opened&&near(player,chest,52)){chest.opened=true;coins+=8+Math.floor(Math.random()*13);saveWallet();const roll=Math.random();if(roll<.20){neutralizerCharges++;say('BAÚ '+chest.kind.toUpperCase()+': PULSO NEUTRALIZADOR encontrado! Chance rara de 20%.',220)}else{const pool=['Silencioso','Sobrevivente','Engenheiro'];const preset=pool[Math.floor(Math.random()*pool.length)];if(!ownedPresets.includes(preset)){ownedPresets.push(preset);say('BAÚ '+chest.kind.toUpperCase()+': preset '+preset+' desbloqueado! + moedas.',220)}else{player.rocks+=2;player.flashlightBattery=Math.min(100,player.flashlightBattery+20);say('Baú aberto: suprimentos extras e moedas!',170)}}return}
+ for(const chest of lootChests)if(!chest.opened&&near(player,chest,52)){chest.opened=true;if(Math.random()<.34){say('Você abriu o baú '+chest.kind+'... estava vazio.',170);return}coins+=8+Math.floor(Math.random()*13);saveWallet();const roll=Math.random();if(roll<.20){neutralizerCharges++;say('BAÚ '+chest.kind.toUpperCase()+': PULSO NEUTRALIZADOR encontrado! Chance rara de 20%.',220)}else{const pool=['Silencioso','Sobrevivente','Engenheiro'];const preset=pool[Math.floor(Math.random()*pool.length)];if(!ownedPresets.includes(preset)){ownedPresets.push(preset);say('BAÚ '+chest.kind.toUpperCase()+': preset '+preset+' desbloqueado! + moedas.',220)}else{player.rocks+=2;player.flashlightBattery=Math.min(100,player.flashlightBattery+20);say('Baú aberto: suprimentos extras e moedas!',170)}}return}
  for(const d of drawers)if(near(player,{x:d.x+d.w/2,y:d.y+d.h/2},48)){
   if(!d.open){
    d.open=true;player.noise=18;
@@ -659,13 +659,19 @@ function draw(){
     if(flash>.55){ctx.fillStyle=`rgba(255,247,210,${Math.min(.28,flash*.22)})`;ctx.fillRect(x-42,y-42,84,84)}
    }
   });
+  // Baús, inclusive alguns vazios, e gavetas agora podem ser vistos quando a área é explorada.
+  lootChests.forEach(ch=>{ctx.fillStyle=ch.opened?'#493b2b':'#76512f';ctx.fillRect(ch.x-17,ch.y-12,34,24);ctx.fillStyle=ch.opened?'#2a241d':'#b18a4f';ctx.fillRect(ch.x-15,ch.y-10,30,7);ctx.fillStyle='#d0b36b';ctx.fillRect(ch.x-3,ch.y-5,6,7);ctx.strokeStyle='#261d14';ctx.strokeRect(ch.x-17,ch.y-12,34,24)});
+  drawers.forEach(d=>{ctx.fillStyle=d.open?'#493b2d':'#80613f';ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle=d.open?'#171b16':'#b28a59';ctx.fillRect(d.x+3,d.y+3,d.w-6,8);ctx.fillStyle='#d8c18b';ctx.fillRect(d.x+d.w/2-3,d.y+13,6,3)});
   // Objetos do mundo desenhados dentro da câmera, para acompanharem o mapa e a neblina.
   if(barricade.active){ctx.fillStyle='#8a6846';ctx.fillRect(barricade.x,barricade.y,barricade.w,barricade.h);ctx.fillStyle='#c4a16d';ctx.fillRect(barricade.x+5,barricade.y+3,8,3);ctx.fillRect(barricade.x+35,barricade.y+3,8,3)}
   // Mesas de esconderijo mantidas para colisão/interação, mas sem o retângulo marrom que causava manchas na tela.
   cameraStations.forEach(cam=>{ctx.fillStyle='#536c63';ctx.fillRect(cam.x-8,cam.y-6,16,12);ctx.fillStyle='#c5d7a2';ctx.fillRect(cam.x-3,cam.y-2,6,4)});
+  // Áreas ainda não exploradas permanecem totalmente pretas; o que já foi descoberto fica revelado.
+  for(let gy=0;gy<=Math.ceil(WORLD_H/EXPLORE_CELL);gy++)for(let gx=0;gx<=Math.ceil(WORLD_W/EXPLORE_CELL);gx++){if(!exploredCells.has(gx+','+gy)){ctx.fillStyle='#020403';ctx.fillRect(gx*EXPLORE_CELL,gy*EXPLORE_CELL,EXPLORE_CELL+1,EXPLORE_CELL+1)}}
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  // Câmera com zoom acompanhando o jogador.
+ revealAroundPlayer();
  const cameraZoom=1.65;
  ctx.setTransform(cameraZoom,0,0,cameraZoom,W/2-player.x*cameraZoom,H/2-player.y*cameraZoom);
  scene();
@@ -683,7 +689,7 @@ function draw(){
  // Minimapa apagado: mostra apenas a planta e a posição do jogador, nunca inimigos ou itens.
  ctx.save();ctx.globalAlpha=.48;ctx.fillStyle='#09110c';ctx.fillRect(W-190,18,172,118);ctx.strokeStyle='#80927e';ctx.strokeRect(W-190,18,172,118);
  const mx=W-182,my=26,mw=156,mh=100;ctx.strokeStyle='#788a76';ctx.lineWidth=1;
- walls.forEach(w=>ctx.strokeRect(mx+w.x/WORLD_W*mw,my+w.y/WORLD_H*mh,Math.max(1,w.w/WORLD_W*mw),Math.max(1,w.h/WORLD_H*mh)));
+ for(let gy=0;gy<=Math.ceil(WORLD_H/EXPLORE_CELL);gy++)for(let gx=0;gx<=Math.ceil(WORLD_W/EXPLORE_CELL);gx++){if(exploredCells.has(gx+','+gy)){ctx.fillStyle='#18251b';ctx.fillRect(mx+gx*EXPLORE_CELL/WORLD_W*mw,my+gy*EXPLORE_CELL/WORLD_H*mh,Math.ceil(EXPLORE_CELL/WORLD_W*mw)+1,Math.ceil(EXPLORE_CELL/WORLD_H*mh)+1)}}walls.forEach(w=>{const gx=Math.floor((w.x+w.w/2)/EXPLORE_CELL),gy=Math.floor((w.y+w.h/2)/EXPLORE_CELL);if(exploredCells.has(gx+','+gy)){ctx.strokeRect(mx+w.x/WORLD_W*mw,my+w.y/WORLD_H*mh,Math.max(1,w.w/WORLD_W*mw),Math.max(1,w.h/WORLD_H*mh))}});
  ctx.fillStyle='#d9e9a8';ctx.beginPath();ctx.arc(mx+player.x/WORLD_W*mw,my+player.y/WORLD_H*mh,3,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
