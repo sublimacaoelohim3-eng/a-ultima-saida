@@ -45,7 +45,7 @@ body.touch-device #overlay{z-index:6}
 <header><h1>A ÚLTIMA SAÍDA <small style="font-size:11px;color:#819187">v0.9.8</small></h1><div id="stats"><span class="stat" id="lives">♥ ♥ ♥</span><span class="stat" id="energy">ENERGIA 100%</span><span class="stat" id="objective">OBJ: procure a saída</span></div></header>
 <div id="gamebox"><canvas id="game" width="1300" height="845"></canvas><div id="overlay"><div id="panel"><h2>A ÚLTIMA SAÍDA</h2><p>Uma fábrica abandonada guarda algo que não deveria existir.</p><button id="start" class="menu-btn">▶ PLAY</button><button id="settings" class="menu-btn">⚙ CONFIGURAÇÕES</button><button id="skins" class="menu-btn">👤 SKIN DO JOGADOR</button><p class="menu-note" id="lobby-coins">MOEDAS: 0</p></div></div><div id="mobile"><div id="joystick" aria-label="Joystick de movimento"><div id="joy-knob"></div></div><div class="actions"><button data-hold="Shift" class="round sprint" aria-label="Correr">🏃</button><button data-hold="C" class="round" aria-label="Agachar">⬇</button><button id="vent" class="round small" aria-label="Entrar no duto">▤</button><button id="interact" class="round main" aria-label="Interagir">E</button><button id="throw" class="round" aria-label="Lançar pedra">🪨</button><button id="flashlight" class="round" aria-label="Lanterna">🔦</button><button id="inventory" class="round" aria-label="Inventário">🎒</button><button id="cameras" class="round" aria-label="Câmeras">📹</button><button id="weapon" class="round weapon" aria-label="Pulso neutralizador">⚡</button><button id="preset" class="round" aria-label="Trocar preset">🧰</button></div></div></div>
 
-<footer>v0.9.5 · Explore, leia pistas e desconfie dos armários repetidos. Algo aprende seus hábitos.</footer></div>
+<footer>v0.9.5 · Explore no escuro. Escute antes de correr. Algo aprende seus hábitos.</footer></div>
 <script>
 (()=> {
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -523,33 +523,33 @@ function drawPlayer(){
  ctx.restore();
 }
 function drawMonster(){
- const chase=monster.state==='chase';
- const swing=Math.sin(animTime*(chase?2.0:1.0))*(chase?.8:.28);
+ const chase=monster.state==='chase', stunned=monster.state==='stunned';
+ const swing=Math.sin(animTime*(chase?2.5:.8))*(chase?1.05:.22);
  ctx.save();ctx.translate(monster.x,monster.y);
  if(monster.face&&monster.face.x>0)ctx.scale(-1,1);
- // Pernas longas e desalinhadas
- limb(-5,6,swing*.55,19,6,'#38293b');
- limb(5,6,-swing*.55,17,6,'#493047');
- ctx.fillStyle='#111014';ctx.fillRect(-11,24+swing*2,10,5);ctx.fillRect(2,22-swing*2,11,5);
- // Braços muito compridos e garras
- limb(-10,-9,-.48+swing,25,6,'#50364a');
- limb(10,-8,.48-swing,28,6,'#5b3b50');
- ctx.fillStyle='#c8b7a4';
- for(let k=0;k<3;k++){ctx.fillRect(-17+k*3,14+swing*5,2,8);ctx.fillRect(12+k*3,15-swing*5,2,8)}
- // Tronco deformado, ombros e costelas
- ctx.fillStyle='#120d14';ctx.fillRect(-11,-15,22,29);
- ctx.fillStyle='#51354c';ctx.fillRect(-9,-14,18,27);
- ctx.fillStyle='#211722';ctx.fillRect(-5,-10,10,20);
- for(let k=0;k<4;k++){ctx.fillStyle='#aa8a91';ctx.fillRect(-9,-9+k*5,6,2);ctx.fillRect(3,-9+k*5,6,2)}
- // Pescoço e cabeça assimétrica
- ctx.fillStyle='#3d293d';ctx.fillRect(-5,-20,10,9);
- ctx.fillStyle='#0d0a10';ctx.fillRect(-9,-31,17,15);
- ctx.fillStyle='#583b50';ctx.fillRect(-8,-30,15,13);
- ctx.fillStyle='#6b455d';ctx.fillRect(-11,-26,4,6);ctx.fillRect(6,-34,5,9);
- ctx.fillStyle='#f15d51';ctx.fillRect(-5,-25,4,3);
- ctx.fillStyle='#f0d9a0';ctx.fillRect(3,-26,3,2);
- ctx.fillStyle='#09070b';ctx.fillRect(-3,-19,8,3);
- ctx.fillStyle='#d2c1b4';ctx.fillRect(-1,-18,2,3);ctx.fillRect(3,-18,2,3);
+ // O OBSERVADOR: silhueta alta, estreita e quase humana, com proporções erradas.
+ ctx.globalAlpha=stunned?.55:1;
+ ctx.fillStyle='#080b09';ctx.beginPath();ctx.ellipse(0,-4,17,29,.04,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#202923';ctx.fillRect(-10,-19,20,29);
+ ctx.fillStyle='#344238';ctx.fillRect(-8,-17,16,25);
+ // Costelas e marcas pálidas sob a pele.
+ ctx.fillStyle='#788477';for(let k=0;k<5;k++){ctx.fillRect(-8,-12+k*5,5,1);ctx.fillRect(3,-12+k*5,5,1)}
+ // Pescoço longo e cabeça lisa, inclinada.
+ ctx.fillStyle='#111713';ctx.fillRect(-5,-32,10,18);
+ ctx.fillStyle='#303a32';ctx.beginPath();ctx.ellipse(-1,-39,10,14,-.24,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#080b09';ctx.fillRect(-9,-43,17,7);
+ // Olhos âmbar muito pequenos: aparecem antes do resto quando a luz os alcança.
+ ctx.fillStyle=chase?'#f0b65a':'#a78343';ctx.fillRect(-6,-40,3,2);ctx.fillRect(3,-41,2,2);
+ ctx.fillStyle='#050706';ctx.fillRect(-2,-34,4,7);
+ // Braços compridos demais, com mãos pendendo perto dos joelhos.
+ limb(-11,-15,-.42+swing*.18,39,5,'#263129');
+ limb(11,-15,.42-swing*.18,42,5,'#263129');
+ ctx.fillStyle='#111713';ctx.fillRect(-22,17+swing*3,5,12);ctx.fillRect(17,18-swing*3,5,13);
+ ctx.fillStyle='#788477';for(let k=0;k<3;k++){ctx.fillRect(-23+k*2,27+swing*3,1,5);ctx.fillRect(18+k*2,28-swing*3,1,5)}
+ // Pernas finas e desiguais.
+ limb(-5,13,-.12+swing*.2,22,6,'#202a23');limb(5,13,.12-swing*.2,25,5,'#29352c');
+ ctx.fillStyle='#080b09';ctx.fillRect(-12,33+swing*2,11,4);ctx.fillRect(2,36-swing*2,12,4);
+ if(chase){ctx.fillStyle='rgba(190,45,35,.22)';ctx.beginPath();ctx.arc(0,-8,34,0,Math.PI*2);ctx.fill()}
  ctx.restore();
 }
 function drawWatcher(){
@@ -630,69 +630,40 @@ function draw(){
   drawMonster();if(stage>=2)drawWatcher();drawPlayer();
  }
  scene();
- // Campo de visão menor, com borda irregular para uma sensação de lanterna fraca.
- ctx.fillStyle='rgba(0,0,0,0.992)';ctx.fillRect(0,0,W,H);
- // Luz ambiente fraca das luminárias: mesmo fora da visão do jogador, revela
- // discretamente o piso e os contornos das paredes próximas.
- const now=performance.now();
- const ambientLamps=[[170,82,0,'v'],[170,292,1,'v'],[350,75,2,'v'],[540,105,3,'v'],[760,270,4,'v'],[820,300,5,'v'],[235,170,6,'h'],[455,170,7,'h']];
- const active=[];
- ambientLamps.forEach(([x,y,i,axis])=>{
-  const wave=(Math.sin(now/(390+i*21)+i*1.8)+1)/2;
-  const flicker=wave>.28&&Math.sin(now/67+i*3.1)>-.8;
-  const flash=Math.pow(Math.max(0,Math.sin(now/(1050+i*95)+i*2.7)),18);
-  const power=(flicker?.11:0)+flash*.34;
-  if(power<=.015)return;
-  const gx=axis==='v'?x-16:x,gy=axis==='v'?y:y+16;
-  const radius=flash>.35?145:92;
-  const glow=ctx.createRadialGradient(gx,gy,2,gx,gy,radius);
-  glow.addColorStop(0,`rgba(221,218,166,${Math.min(.27,power)})`);
-  glow.addColorStop(.48,`rgba(158,177,137,${Math.min(.12,power*.42)})`);
-  glow.addColorStop(1,'rgba(120,145,116,0)');
-  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(gx,gy,radius,0,Math.PI*2);ctx.fill();
-  // A luminária acesa fica visível como um pequeno ponto na parede.
-  ctx.fillStyle=flash>.35?'rgba(255,247,205,.9)':'rgba(205,211,155,.48)';
-  ctx.fillRect(gx-2,gy-2,4,4);
-  active.push({x:gx,y:gy,r:radius,power});
- });
- // Contornos discretos das paredes dentro do alcance das lâmpadas.
- walls.forEach(w=>{
-  const cx=w.x+w.w/2,cy=w.y+w.h/2;
-  let best=0;
-  active.forEach(l=>{
-   const d=Math.hypot(cx-l.x,cy-l.y);
-   if(d<l.r+35)best=Math.max(best,l.power*(1-d/(l.r+35)));
-  });
-  if(best>.008){
-   ctx.strokeStyle=`rgba(156,185,145,${Math.min(.24,best*.75)})`;
-   ctx.lineWidth=2;ctx.strokeRect(w.x+1,w.y+1,w.w-2,w.h-2);
-   ctx.fillStyle=`rgba(91,119,91,${Math.min(.10,best*.3)})`;
-   ctx.fillRect(w.x+2,w.y+2,w.w-4,w.h-4);
-  }
- });
- const rays=[];
- for(let a=0;a<Math.PI*2;a+=Math.PI/180){
-  const dx=Math.cos(a),dy=Math.sin(a);let lastX=player.x,lastY=player.y;
-  const maxR=108+(Math.sin(a*7+animTime)*4);
-  for(let r=0;r<=maxR;r+=2){
-   const x=player.x+dx*r,y=player.y+dy*r;
+ // FOV de exploração: sem círculo ao redor do jogador. Só um cone curto na direção
+ // para onde ele olha; o personagem é redesenhado por cima e nunca desaparece no escuro.
+ ctx.fillStyle='rgba(0,0,0,0.997)';ctx.fillRect(0,0,W,H);
+ const facing=player.facing||{x:1,y:0};
+ const base=Math.atan2(facing.y,facing.x),range=205,half=.56;
+ const points=[];
+ for(let k=0;k<=42;k++){
+  const ang=base-half+(k/42)*(half*2);
+  let lastX=player.x,lastY=player.y;
+  for(let d=0;d<=range;d+=3){
+   const x=player.x+Math.cos(ang)*d,y=player.y+Math.sin(ang)*d;
    if(x<0||x>W||y<0||y>H||walls.some(w=>hit(x,y,1,w))||(!door.open&&hit(x,y,1,door)))break;
    lastX=x;lastY=y;
   }
-  rays.push([lastX,lastY]);
+  points.push([lastX,lastY]);
  }
- ctx.save();ctx.beginPath();ctx.moveTo(player.x,player.y);rays.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.closePath();ctx.clip();scene();ctx.restore();
- // Lanterna: cone mais amplo, com borda pixelada e bateria visível no HUD.
+ ctx.save();ctx.beginPath();ctx.moveTo(player.x,player.y);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.clip();scene();ctx.restore();
+ // Neblina escura suaviza a borda do cone e impede leitura antecipada do mapa.
+ const fog=ctx.createRadialGradient(player.x,player.y,65,player.x,player.y,range+35);
+ fog.addColorStop(0,'rgba(0,0,0,0)');fog.addColorStop(.72,'rgba(0,0,0,.12)');fog.addColorStop(1,'rgba(0,0,0,.72)');
+ ctx.fillStyle=fog;ctx.beginPath();ctx.moveTo(player.x,player.y);points.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fill();
+ // O jogador permanece visível mesmo quando está fora do cone.
+ drawPlayer();
+ // Lanterna amplia o cone para a frente, mas não cria uma esfera de luz ao redor.
  if(player.flashlightOn&&player.flashlightBattery>0){
-  const fx=player.x+player.facing.x*62,fy=player.y+player.facing.y*62;
-  const g=ctx.createRadialGradient(fx,fy,5,fx,fy,205);
-  g.addColorStop(0,'rgba(224,225,180,.22)');g.addColorStop(.55,'rgba(190,201,151,.10)');g.addColorStop(1,'rgba(180,190,140,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(fx,fy,205,0,Math.PI*2);ctx.fill();
+  const g=ctx.createRadialGradient(player.x+facing.x*95,player.y+facing.y*95,8,player.x+facing.x*95,player.y+facing.y*95,285);
+  g.addColorStop(0,'rgba(224,225,180,.19)');g.addColorStop(.55,'rgba(190,201,151,.07)');g.addColorStop(1,'rgba(180,190,140,0)');
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(base);ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,285,-.42,.42);ctx.closePath();ctx.fill();ctx.restore();
  }
  ctx.fillStyle='#050907e8';ctx.fillRect(22,12,260,22);ctx.fillStyle='#cbd9c5';ctx.font='11px monospace';
  ctx.fillText('PEDRAS '+player.rocks+'  PULSOS '+neutralizerCharges+'  MOEDAS '+coins+'  '+currentPreset+(injuryFrames>0?'  FERIDO':''),30,27);
  ctx.fillStyle='#050907e8';ctx.fillRect(22,H-66,W-44,34);ctx.fillStyle='#dce9d9';ctx.font='14px monospace';
  ctx.fillText(msgTimer>0?msg:(player.hidden?'Você está escondido. Pressione E para sair.':'E: interagir · Procure gavetas e armários.'),34,H-44);
+ if(monster.state==='chase'&&Math.hypot(monster.x-player.x,monster.y-player.y)<230){ctx.fillStyle='rgba(120,12,12,.16)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ff665c';ctx.font='bold 12px monospace';ctx.fillText('RESPIRAÇÃO ATRÁS DE VOCÊ',W-260,28)}
  if(monster.state==='chase'&&clearSight(monster,player)){ctx.fillStyle='#ff665c';ctx.font='bold 13px monospace';ctx.fillText('!',monster.x-3,monster.y-35)}
  if(stage===2&&watcher.state==='chase'){ctx.fillStyle='#b7c8ff';ctx.font='bold 13px monospace';ctx.fillText('!',watcher.x-3,watcher.y-42)}
  if(exitCutscene>0){
